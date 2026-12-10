@@ -195,12 +195,45 @@ window.UI = (function () {
     document.body.classList.toggle("busy", !!on);
   }
 
+  /* ---------- panel bawah / dialog isi konten bebas ---------- */
+  function sheet(title, contentHTML) {
+    var wrap = $("#detailWrap");
+    if (!wrap) return null;
+    wrap.innerHTML = '<div class="detail-sheet">' +
+      '<div class="detail-handle"></div>' +
+      '<div class="detail-title">' + esc(title) + "</div>" + contentHTML + "</div>";
+    wrap.classList.add("show");
+    wrap.onclick = function (e) { if (e.target === wrap) closeSheet(); };
+    return wrap;
+  }
+  function closeSheet() {
+    var w = $("#detailWrap");
+    if (w) { w.classList.remove("show"); w.innerHTML = ""; }
+  }
+
+  /* ---------- salin ke papan klip ---------- */
+  function copyText(text, msg) {
+    function done() { toast(msg || "Tersalin ✔"); }
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = String(text);
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) { toast("Gagal menyalin", "err"); }
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(String(text)).then(done, fallback);
+    } else fallback();
+  }
+
   return {
     platform: platform, isIOS: isIOS, isAndroid: isAndroid,
     esc: esc, $: $, $all: $all, el: el,
     fmtRp: fmtRp, BULAN: BULAN, SINGKAT: SINGKAT,
     periodeKini: periodeKini, statusLabel: statusLabel, statusBadge: statusBadge,
     toast: toast, confirm: confirmOpt, pick: pickOpt,
+    sheet: sheet, closeSheet: closeSheet, copyText: copyText,
     showPage: showPage, bindTabs: bindTabs,
     shareText: shareText, vibrate: vibrate, busy: busy
   };

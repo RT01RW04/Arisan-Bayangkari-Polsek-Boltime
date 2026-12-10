@@ -49,6 +49,7 @@ utama** seperti aplikasi biasa, dan **mendeteksi platform otomatis**:
 - Login: **nomor anggota + PIN** (bawaan `1234`, ganti sendiri di Profil)
 - Isi **data diri lengkap** (nama, pangkat/NRP, jabatan/unit, HP/WA, alamat)
 - Absen mandiri tiap tanggal 20: **Hadir / Izin / Sakit** + status iuran
+- **Cara bayar arisan**: nominal bulan ini, **kode billing** pribadi (mis. `ARS-014-2612`), gambar **QRIS**, dan **rekening transfer bank** — lengkap dengan tombol *Salin*
 - Lihat penerima arisan & riwayat 12 bulan
 
 **Aplikasi Pengelola** (`apps/pengelola`)
@@ -56,6 +57,7 @@ utama** seperti aplikasi biasa, dan **mendeteksi platform otomatis**:
 - Dashboard rekap real-time (hadir/izin/sakit/TK/lunas/iuran terkumpul)
 - Kelola **148 anggota** (edit data, **reset PIN** anggota)
 - Ubah absensi & iuran siapa pun, **acak/pilih penerima arisan**, ekspor CSV
+- **Pembayaran arisan rutin**: tentukan **nominal** (umum + khusus per bulan), unggah gambar **QRIS** (otomatis dikompres), atur **2 rekening transfer bank**, dan kode billing otomatis per anggota
 
 ### Cara pakai singkat
 1. Hosting folder `apps/anggota` & `apps/pengelola` (mis. **Netlify Drop** — gratis, HTTPS).

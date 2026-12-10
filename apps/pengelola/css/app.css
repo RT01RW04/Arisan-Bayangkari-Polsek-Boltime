@@ -245,7 +245,7 @@ input, select, textarea { font-family: inherit; }
 
 /* ---------------- overlay: sheet (iOS) / dialog (Android) ---------------- */
 #overlay {
-  position: fixed; inset: 0; z-index: 60; display: none;
+  position: fixed; inset: 0; z-index: 75; display: none;
   background: rgba(10, 18, 30, .45); align-items: center; justify-content: center; padding: 18px;
 }
 #overlay.show { display: flex; }
@@ -362,3 +362,24 @@ body.busy .busy-veil { display: flex; }
   .page { max-width: 560px; margin: 0 auto; }
   .auth-card { max-width: 400px; }
 }
+
+
+/* ---- panel detail & pembayaran (dipakai UI.sheet) ---- */
+#detailWrap{position:fixed;inset:0;z-index:70;display:none;background:rgba(10,18,30,.45)}
+#detailWrap.show{display:block}
+.detail-sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;
+  padding:10px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;animation:sheetUp .22s ease}
+[data-platform="android"] .detail-sheet,[data-platform="other"] .detail-sheet{left:50%;top:50%;right:auto;bottom:auto;
+  transform:translate(-50%,-50%);border-radius:24px;width:min(420px,92vw);max-height:84vh;animation:dlgIn2 .2s ease}
+@keyframes dlgIn2{from{transform:translate(-50%,-50%) scale(.92);opacity:0}to{transform:translate(-50%,-50%);opacity:1}}
+.detail-handle{width:42px;height:5px;border-radius:3px;background:#d5dae2;margin:2px auto 12px}
+[data-platform="android"] .detail-handle,[data-platform="other"] .detail-handle{display:none}
+.detail-title{font-size:18px;font-weight:700;margin:0 0 2px}
+.detail-sub{color:#8a93a3;font-size:12.5px;margin:0 0 12px}
+.pay-row{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid #e3e9f1;border-radius:12px;margin:8px 0;background:#fbfcfe}
+.pay-row .grow{flex:1;min-width:0}
+.pay-row .big{font-size:16px;font-weight:800;letter-spacing:.5px}
+.pay-row .sub{font-size:11.5px;color:#8a93a3}
+.qris-img{width:min(230px,70vw);display:block;margin:10px auto;border-radius:14px;border:1px solid #e3e9f1;box-shadow:0 4px 14px rgba(16,24,40,.12)}
+.qris-thumb{width:72px;height:72px;object-fit:contain;border-radius:10px;border:1px solid #e3e9f1;background:#fff}
+.billing-code{font-family:"SF Mono",ui-monospace,monospace;font-size:19px;font-weight:800;letter-spacing:1.5px;color:var(--accent,#12305a)}

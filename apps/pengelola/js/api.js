@@ -49,14 +49,23 @@ window.API = (function () {
     return db;
   }
   function loadAkun() {
+    var akun = null;
     try {
       var raw = localStorage.getItem(AKUN_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) akun = JSON.parse(raw);
     } catch (e) {}
-    // akun bawaan: semua anggota PIN default + 1 akun pengelola
-    var akun = [{ id: (CONFIG && CONFIG.ADMIN_CODE) || "ADMIN", role: "pengelola", pin: (CONFIG && CONFIG.DEFAULT_PIN) || "1234", nama: "Pengelola" }];
-    loadDB().members.forEach(function (m) {
-      akun.push({ id: String(m.no), role: "anggota", pin: (CONFIG && CONFIG.DEFAULT_PIN) || "1234", nama: m.nama });
+    if (!akun || !akun.length) {
+      // akun bawaan: semua anggota PIN default + 1 akun pengelola
+      akun = [{ id: (CONFIG && CONFIG.ADMIN_CODE) || "ADMIN", role: "pengelola", pin: (CONFIG && CONFIG.DEFAULT_PIN) || "1234", nama: "Pengelola" }];
+      loadDB().members.forEach(function (m) {
+        akun.push({ id: String(m.no), role: "anggota", pin: (CONFIG && CONFIG.DEFAULT_PIN) || "1234", nama: m.nama });
+      });
+    }
+    // Swakelola: id akun pengelola selalu disamakan dengan CONFIG.ADMIN_CODE.
+    // Penting karena kedua aplikasi bisa berbagi satu domain (GitHub Pages)
+    // sehingga berbagi penyimpanan yang sama.
+    akun.forEach(function (a) {
+      if (a.role === "pengelola" && CONFIG && CONFIG.ADMIN_CODE) a.id = CONFIG.ADMIN_CODE;
     });
     try { localStorage.setItem(AKUN_KEY, JSON.stringify(akun)); } catch (e) {}
     return akun;
@@ -148,7 +157,9 @@ window.API = (function () {
       });
     }
     return new Promise(function (resolve, reject) {
-      var akun = loadAkun().filter(function (a) { return a.role === role && a.id.toUpperCase() === id.toUpperCase(); });
+      var akun = loadAkun().filter(function (a) {
+        return a.role === role && (role === "pengelola" || a.id.toUpperCase() === id.toUpperCase());
+      });
       if (!akun.length) return reject(new Error(role === "pengelola" ? "Kode pengelola salah" : "Nomor anggota tidak terdaftar"));
       if (akun[0].pin !== pin) return reject(new Error("PIN salah"));
       var s = { role: role, id: id, nama: akun[0].nama };
@@ -205,7 +216,7 @@ window.API = (function () {
         records: recs,
         summary: { hadir: hadir, izin: izin, sakit: sakit, tk: tk, belum: belum, total: total, lunas: lunas },
         draw: db.draws[keyOf(y, m)] || { no: 0, nama: "", note: "" },
-        settings: { dues_default: db.meta.dues || 100000 },
+        settings: paymentSettings(db),
         mode: "lokal"
       });
     });
@@ -257,7 +268,7 @@ window.API = (function () {
       var akun = loadAkun();
       var idx = -1;
       akun.forEach(function (a, i) {
-        if (a.role === targetRole && a.id.toUpperCase() === String(target).toUpperCase()) idx = i;
+        if (a.role === targetRole && (targetRole === "pengelola" || a.id.toUpperCase() === String(target).toUpperCase())) idx = i;
       });
       if (idx < 0) return reject(new Error("Akun tidak ditemukan"));
       // PIN lama hanya wajib jika yang mengubah dirinya sendiri
@@ -359,11 +370,40 @@ window.API = (function () {
     });
   }
 
+  /* ---- pengaturan pembayaran (nominal, QRIS, transfer bank) ---- */
+  function blankPayment() {
+    return {
+      dues_default: 100000, dues_override: {},
+      qris_image: "", qris_note: "",
+      banks: [{ name: "", no: "", owner: "" }, { name: "", no: "", owner: "" }]
+    };
+  }
+  function paymentSettings(db) {
+    var p = blankPayment();
+    var src = (db && db.meta && db.meta.payment) || {};
+    Object.keys(p).forEach(function (k) {
+      if (src[k] !== undefined && src[k] !== null) p[k] = src[k];
+    });
+    if (!(p.banks && p.banks.length)) p.banks = blankPayment().banks;
+    if (!p.dues_override || typeof p.dues_override !== "object") p.dues_override = {};
+    return p;
+  }
+  function effectiveDues(settings, y, m) {
+    settings = settings || {};
+    var ov = settings.dues_override || {};
+    var v = ov[keyOf(y, m)];
+    return Number(v != null && v !== "" ? v : (settings.dues_default || 0));
+  }
+  /* Kode billing unik per anggota per bulan, mis. ARS-014-2612 */
+  function billingCode(no, y, m) {
+    return "ARS-" + String(no).padStart(3, "0") + "-" + String(y).slice(2) + String(m).padStart(2, "0");
+  }
+
   function getSettings() {
     if (isServer()) return call("get_settings");
     return new Promise(function (resolve) {
       var db = loadDB();
-      resolve({ ok: true, settings: { dues_default: db.meta.dues || 100000, app_secret: CONFIG.APP_SECRET }, mode: "lokal" });
+      resolve({ ok: true, settings: paymentSettings(db), mode: "lokal" });
     });
   }
   function setSettings(s) {
@@ -371,9 +411,10 @@ window.API = (function () {
       if (isServer()) return call("set_settings", s || {});
       return new Promise(function (resolve) {
         var db = loadDB();
+        db.meta.payment = Object.assign(blankPayment(), db.meta.payment || {}, s || {});
         if (s && s.dues_default != null) db.meta.dues = Number(s.dues_default) || 0;
         saveDB(db);
-        resolve({ ok: true });
+        resolve({ ok: true, settings: paymentSettings(db) });
       });
     });
   }
@@ -391,6 +432,8 @@ window.API = (function () {
     changePin: changePin,
     getMembers: getMembers, upsertMember: upsertMember,
     adminSetStatus: adminSetStatus, markAllHadir: markAllHadir, setDraw: setDraw,
-    getSettings: getSettings, setSettings: setSettings, ping: ping
+    getSettings: getSettings, setSettings: setSettings,
+    paymentSettings: paymentSettings, effectiveDues: effectiveDues, billingCode: billingCode,
+    ping: ping
   };
 })();

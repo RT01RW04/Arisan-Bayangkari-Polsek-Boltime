@@ -129,10 +129,40 @@
   <!-- Atur -->
   <section class="page" id="page-atur" data-title="Atur">
     <div class="large-title"><h2>Pengaturan</h2><p>Konfigurasi sistem arisan</p></div>
+    <div class="group-label">💳 Pembayaran Arisan Rutin (QRIS / Transfer)</div>
     <div class="card">
-      <div class="field"><label for="setDues">Nominal iuran default (Rp)</label>
-        <input id="setDues" type="number" inputmode="numeric" min="0" step="1000"></div>
-      <button class="btn secondary" id="btnSimpanSet">Simpan Pengaturan</button>
+      <div class="field"><label for="payDues">Nominal arisan per anggota per bulan (Rp)</label>
+        <input id="payDues" type="number" inputmode="numeric" min="0" step="1000"></div>
+      <div class="field"><label for="payDuesNow">Nominal khusus periode berjalan (opsional)</label>
+        <input id="payDuesNow" type="number" inputmode="numeric" min="0" step="1000" placeholder="Kosongkan = pakai nominal umum">
+        <p class="hint">Berlaku untuk periode <b id="payPeriode">—</b>.</p></div>
+      <div class="divider"></div>
+      <div class="field">
+        <label>Gambar QRIS</label>
+        <div class="row" id="qrisRow" style="padding:8px 2px;border:0">
+          <img class="qris-thumb" id="qrisThumb" alt="" style="display:none">
+          <div class="grow"><p class="hint" id="qrisStatus" style="margin:0">Belum ada gambar QRIS.</p></div>
+        </div>
+        <input type="file" id="payQrisFile" accept="image/*" hidden>
+        <div class="btn-row">
+          <button class="btn secondary small" id="payQrisBtn" type="button">📷 Pilih / Ganti QRIS</button>
+          <button class="btn danger small" id="payQrisHapus" type="button">Hapus</button>
+        </div>
+        <p class="hint">Unggah screenshot/foto QRIS dari aplikasi bank atau marketplace. Gambar otomatis dikompres.</p>
+      </div>
+      <div class="field"><label for="payQrisNote">Keterangan QRIS</label>
+        <input id="payQrisNote" placeholder="Contoh: QRIS Bayangkari Polsek Boltime"></div>
+      <div class="divider"></div>
+      <div class="field"><label>Transfer Bank 1</label>
+        <input id="payBank1Name" placeholder="Nama bank (BCA / BRI / BNI / BSI / Mandiri)" style="margin-bottom:6px">
+        <input id="payBank1No" placeholder="Nomor rekening" inputmode="numeric" style="margin-bottom:6px">
+        <input id="payBank1Owner" placeholder="Atas nama"></div>
+      <div class="field"><label>Transfer Bank 2 (opsional)</label>
+        <input id="payBank2Name" placeholder="Nama bank" style="margin-bottom:6px">
+        <input id="payBank2No" placeholder="Nomor rekening" inputmode="numeric" style="margin-bottom:6px">
+        <input id="payBank2Owner" placeholder="Atas nama"></div>
+      <button class="btn" id="btnSimpanBayar">💾 Simpan Pengaturan Pembayaran</button>
+      <p class="hint" style="margin-top:10px">Kode billing otomatis per anggota per bulan — contoh: <b class="billing-code" style="font-size:12px">ARS-014-2612</b> (nomor anggota + bulan). Tampil di aplikasi anggota.</p>
     </div>
     <div class="group-label">Server & Sinkronisasi</div>
     <div class="list">

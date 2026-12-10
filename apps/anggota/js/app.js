@@ -110,6 +110,12 @@
       renderBeranda();
       if ($("#page-riwayat").classList.contains("active")) renderRiwayat();
     };
+    $("#btnCaraBayar").onclick = tampilCaraBayar;
+    // tombol salin di panel pembayaran
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-copy]");
+      if (b) UI.copyText(b.dataset.copy, b.dataset.copyMsg || "Tersalin ✔");
+    });
   }
   function paintSeg() {
     $$("#segStatus button").forEach(function (b) {
@@ -125,7 +131,8 @@
     UI.busy(true);
     API.getPeriod(p.y, p.m).then(function (d) {
       UI.busy(false);
-      state.duesDefault = (d.settings && d.settings.dues_default) || 100000;
+      state.payment = d.settings || {};
+      state.duesDefault = API.effectiveDues(state.payment, p.y, p.m);
       var me = (d.records || {})[state.user.id] || {};
       state.myStatus = me.status || "";
       paintSeg();
@@ -151,6 +158,47 @@
       UI.busy(false);
       UI.toast(e.message || "Gagal memuat data", "err");
     });
+  }
+
+  /* ---------------- cara bayar & kode billing ---------------- */
+  function tampilCaraBayar() {
+    var p = state.period || UI.periodeKini();
+    var pay = state.payment || {};
+    var nominal = API.effectiveDues(pay, p.y, p.m);
+    var kode = API.billingCode(state.user.id, p.y, p.m);
+    var html = '<div class="detail-sub">Periode ' + UI.esc(p.label) + " · Pertemuan tanggal 20</div>";
+
+    html += '<div class="pay-row"><div class="grow"><div class="sub">NOMINAL ARISAN BULAN INI</div>' +
+      '<div class="big">' + UI.fmtRp(nominal) + "</div></div></div>";
+
+    html += '<div class="pay-row"><div class="grow"><div class="sub">KODE BILLING ANDA</div>' +
+      '<div class="billing-code">' + UI.esc(kode) + "</div>" +
+      '<div class="sub">Sebutkan kode ini saat transfer / tunjukkan saat bayar</div></div>' +
+      '<button class="btn small secondary" data-copy="' + UI.esc(kode) + '" data-copy-msg="Kode billing disalin ✔">Salin</button></div>';
+
+    if (pay.qris_image) {
+      html += '<div class="group-label" style="margin:12px 2px 2px">Bayar via QRIS</div>' +
+        '<img class="qris-img" src="' + pay.qris_image + '" alt="QRIS">' +
+        (pay.qris_note ? '<p class="pull-note">' + UI.esc(pay.qris_note) + "</p>" : "");
+    }
+    var banks = (pay.banks || []).filter(function (b) { return b && (b.no || b.name); });
+    if (banks.length) {
+      html += '<div class="group-label" style="margin:12px 2px 2px">Bayar via Transfer Bank</div>';
+      banks.forEach(function (b) {
+        html += '<div class="pay-row"><div class="grow"><div class="sub">' + UI.esc(b.name || "BANK").toUpperCase() + "</div>" +
+          '<div class="big">' + UI.esc(b.no || "-") + "</div>" +
+          '<div class="sub">a.n. ' + UI.esc(b.owner || "-") + "</div></div>" +
+          '<button class="btn small secondary" data-copy="' + UI.esc(b.no || "") + '" data-copy-msg="Nomor rekening disalin ✔">Salin</button></div>';
+      });
+    }
+    if (!pay.qris_image && !banks.length) {
+      html += '<div class="empty">Pengelola belum mengatur QRIS / rekening bank.<br>Hubungi pengelola arisan untuk cara pembayaran.</div>';
+    }
+    html += '<p class="pull-note">Setelah membayar, ketuk "Iuran sudah dibayar" di Beranda.<br>Pengelola akan mencocokkan dengan kode billing Anda.</p>';
+    html += '<button class="btn secondary" id="btnTutupBayar" style="margin-top:8px">Tutup</button>';
+    UI.sheet("Cara Pembayaran Arisan", html);
+    var t = $("#btnTutupBayar");
+    if (t) t.onclick = UI.closeSheet;
   }
 
   /* ---------------- data diri ---------------- */

@@ -217,7 +217,8 @@
       '<div class="detail-sheet">' +
       '<div class="detail-handle"></div>' +
       '<div class="detail-title">' + UI.esc(m.nama || "Anggota " + no) + "</div>" +
-      '<div class="detail-sub">No. ' + no + " · " + UI.esc(m.jabatan || "—") + "</div>" +
+      '<div class="detail-sub">No. ' + no + " · " + UI.esc(m.jabatan || "—") +
+      " · Kode billing <b>" + UI.esc(API.billingCode(no, state.period.y, state.period.m)) + "</b></div>" +
       '<div class="field"><label>Status Kehadiran</label><div class="seg" id="dtSeg">' +
       ["H", "I", "S", "TK"].map(function (s) {
         return '<button data-st="' + s + '" class="' + (r.status === s ? "on" : "") + '">' +
@@ -225,7 +226,7 @@
       }).join("") +
       '<button data-st="" class="' + (!r.status ? "on" : "") + '">Kosong</button></div></div>' +
       '<div class="grid2">' +
-      '<div class="field"><label for="dtDues">Iuran (Rp)</label><input id="dtDues" type="number" inputmode="numeric" min="0" step="1000" value="' + (r.dues != null ? r.dues : (state.settings && state.settings.dues_default) || 100000) + '"></div>' +
+      '<div class="field"><label for="dtDues">Iuran (Rp)</label><input id="dtDues" type="number" inputmode="numeric" min="0" step="1000" value="' + (r.dues != null ? r.dues : API.effectiveDues(state.settings || {}, state.period.y, state.period.m)) + '"></div>' +
       '<div class="field"><label>Lunas</label><div class="row" style="padding:8px 2px;border:0">' +
       '<label class="switch"><input type="checkbox" id="dtLunas" ' + (r.paid === "Y" ? "checked" : "") + '><span class="track"></span></label></div></div>' +
       "</div>" +
@@ -455,11 +456,47 @@
 
   /* ---------------- pengaturan ---------------- */
   function bindAtur() {
-    $("#btnSimpanSet").onclick = function () {
+    /* ---- pembayaran arisan: nominal, QRIS, rekening ---- */
+    state.qrisDraft = "";
+    $("#payQrisBtn").onclick = function () { $("#payQrisFile").click(); };
+    $("#payQrisHapus").onclick = function () {
+      state.qrisDraft = "";
+      $("#qrisThumb").style.display = "none";
+      $("#qrisStatus").textContent = "Belum ada gambar QRIS.";
+    };
+    $("#payQrisFile").onchange = function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      compressImage(f, 360, function (uri) {
+        if (!uri) return UI.toast("Gambar tidak bisa dibaca.", "err");
+        if (uri.length > 45000) return UI.toast("Gambar terlalu besar — pilih gambar lebih kecil.", "err");
+        state.qrisDraft = uri;
+        $("#qrisThumb").src = uri;
+        $("#qrisThumb").style.display = "block";
+        $("#qrisStatus").textContent = "Gambar QRIS siap disimpan (" + Math.round(uri.length / 1024) + " KB).";
+      });
+      e.target.value = "";
+    };
+    $("#btnSimpanBayar").onclick = function () {
+      var payload = {
+        dues_default: Number($("#payDues").value || 0),
+        dues_override: {},
+        qris_image: state.qrisDraft || "",
+        qris_note: $("#payQrisNote").value.trim(),
+        banks: [
+          { name: $("#payBank1Name").value.trim(), no: $("#payBank1No").value.trim(), owner: $("#payBank1Owner").value.trim() },
+          { name: $("#payBank2Name").value.trim(), no: $("#payBank2No").value.trim(), owner: $("#payBank2Owner").value.trim() }
+        ]
+      };
+      var now = Number($("#payDuesNow").value || 0);
+      var pp = state.period || UI.periodeKini();
+      if (now > 0) payload.dues_override[pp.y + "-" + String(pp.m).padStart(2, "0")] = now;
       UI.busy(true);
-      API.setSettings({ dues_default: Number($("#setDues").value || 0) }).then(function () {
+      API.setSettings(payload).then(function () {
         UI.busy(false);
-        UI.toast("Pengaturan tersimpan ✔");
+        state.settings = Object.assign(state.settings || {}, payload);
+        UI.toast("Pengaturan pembayaran tersimpan ✔");
+        renderAtur();
       }).catch(function (e) { UI.busy(false); UI.toast(e.message || "Gagal", "err"); });
     };
     $("#btnTestServer").onclick = function () {
@@ -513,14 +550,57 @@
     };
   }
   function renderAtur() {
+    var p = UI.periodeKini();
+    $("#payPeriode").textContent = p.label;
     UI.busy(true);
     API.getSettings().then(function (d) {
       UI.busy(false);
-      $("#setDues").value = (d.settings && d.settings.dues_default) || 100000;
+      var st = d.settings || {};
+      state.settings = st;
+      state.qrisDraft = st.qris_image || "";
+      $("#payDues").value = st.dues_default != null ? st.dues_default : 100000;
+      var ov = (st.dues_override || {})[p.y + "-" + String(p.m).padStart(2, "0")];
+      $("#payDuesNow").value = ov != null && ov !== "" ? ov : "";
+      $("#payQrisNote").value = st.qris_note || "";
+      if (st.qris_image) {
+        $("#qrisThumb").src = st.qris_image;
+        $("#qrisThumb").style.display = "block";
+        $("#qrisStatus").textContent = "Gambar QRIS terpasang. Ketuk 'Pilih / Ganti' untuk mengganti.";
+      } else {
+        $("#qrisThumb").style.display = "none";
+        $("#qrisStatus").textContent = "Belum ada gambar QRIS.";
+      }
+      var banks = st.banks || [];
+      $("#payBank1Name").value = (banks[0] && banks[0].name) || "";
+      $("#payBank1No").value = (banks[0] && banks[0].no) || "";
+      $("#payBank1Owner").value = (banks[0] && banks[0].owner) || "";
+      $("#payBank2Name").value = (banks[1] && banks[1].name) || "";
+      $("#payBank2No").value = (banks[1] && banks[1].no) || "";
+      $("#payBank2Owner").value = (banks[1] && banks[1].owner) || "";
     }).catch(function () { UI.busy(false); });
     $("#aturMode").textContent = API.isServer() ? "server Google Sheet" : "lokal";
     var url = API.serverUrl();
     $("#aturServer").textContent = url ? (url.slice(0, 40) + (url.length > 40 ? "…" : "")) : "belum diatur";
+  }
+
+  /* kompres gambar (maks. sisi terpanjang = max) menjadi data URI */
+  function compressImage(file, max, cb) {
+    var img = new Image();
+    var url = URL.createObjectURL(file);
+    img.onload = function () {
+      var scale = Math.min(1, max / Math.max(img.width, img.height));
+      var w = Math.max(1, Math.round(img.width * scale)), h = Math.max(1, Math.round(img.height * scale));
+      var cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      cv.getContext("2d").drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      var uri = "";
+      try { uri = cv.toDataURL("image/png"); } catch (e) { return cb(null); }
+      if (uri.length > 45000) { try { uri = cv.toDataURL("image/jpeg", 0.85); } catch (e) {} }
+      cb(uri);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); cb(null); };
+    img.src = url;
   }
   function downloadCSV(name, text, mime) {
     var blob = new Blob(["\ufeff" + text], { type: mime || "text/csv;charset=utf-8" });

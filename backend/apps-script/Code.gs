@@ -94,6 +94,30 @@ function getSettings_() {
   return out;
 }
 
+/* Pengaturan pembayaran (nominal, override bulanan, QRIS, rekening bank) */
+function payment_() {
+  var s = getSettings_();
+  var banks = [], ov = {};
+  try { banks = JSON.parse(s.banks || "[]"); } catch (e) { banks = []; }
+  try { ov = JSON.parse(s.dues_override || "{}"); } catch (e) { ov = {}; }
+  return {
+    dues_default: Number(s.dues_default || 100000),
+    dues_override: ov,
+    qris_image: s.qris_image || "",
+    qris_note: s.qris_note || "",
+    banks: banks
+  };
+}
+
+function setSettingKV_(k, v) {
+  var s4 = sheet_("PENGATURAN");
+  var v4 = s4.getDataRange().getValues();
+  for (var i = 1; i < v4.length; i++) {
+    if (String(v4[i][0]) === String(k)) { s4.getRange(i + 1, 2).setValue(v); return; }
+  }
+  s4.getRange(s4.getLastRow() + 1, 1, 2).setValues([[k, v]]);
+}
+
 function members_() {
   var v = sheet_("DATA ANGGOTA").getDataRange().getValues();
   var out = [];
@@ -323,7 +347,7 @@ function doPost(e) {
         return ok_({
           y: Number(p.y), m: Number(p.m), records: recs, summary: s2,
           draw: readDraw_(p.y, p.m),
-          settings: { dues_default: Number(getSettings_().dues_default || 100000) }
+          settings: payment_()
         });
       }
 
@@ -426,22 +450,17 @@ function doPost(e) {
 
       case "get_settings": {
         requireAdmin_(p);
-        return ok_({ settings: { dues_default: Number(getSettings_().dues_default || 100000) } });
+        return ok_({ settings: payment_() });
       }
 
       case "set_settings": {
         requireAdmin_(p);
         return lock_(function () {
-          var s4 = sheet_("PENGATURAN");
-          var v4 = s4.getDataRange().getValues();
-          var done = false;
-          for (var i5 = 1; i5 < v4.length; i5++) {
-            if (v4[i5][0] === "dues_default") {
-              s4.getRange(i5 + 1, 2).setValue(Number(p.dues_default || 0));
-              done = true;
-            }
-          }
-          if (!done) s4.getRange(s4.getLastRow() + 1, 1, 2).setValues([["dues_default", Number(p.dues_default || 0)]]);
+          if (p.dues_default != null) setSettingKV_("dues_default", Number(p.dues_default || 0));
+          if (p.dues_override !== undefined) setSettingKV_("dues_override", JSON.stringify(p.dues_override || {}));
+          if (p.qris_image !== undefined) setSettingKV_("qris_image", String(p.qris_image || ""));
+          if (p.qris_note !== undefined) setSettingKV_("qris_note", String(p.qris_note || ""));
+          if (p.banks !== undefined) setSettingKV_("banks", JSON.stringify(p.banks || []));
           cacheClear_();
           return ok_();
         });
