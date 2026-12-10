@@ -483,13 +483,28 @@ function doPost(e) {
       case "set_pejabat": {
         requireAdmin_(p);
         return lock_(function () {
+          // Proteksi: field kosong = "tidak diubah" (mencegah data foto/nama
+          // terhapus tidak sengaja saat form gagal dimuat lalu disimpan).
+          // Hapus foto eksplisit lewat flag hapus_foto:true pada baris.
+          var oldRows = pejabat_();
           var list = p.pejabat || [];
-          var meta = list.map(function (x) {
-            return { jabatan: (x && x.jabatan) || "", nama: (x && x.nama) || "" };
+          var merged = list.map(function (x, i) {
+            var prev = oldRows[i] || { jabatan: "", nama: "", foto: "" };
+            var nama = String((x && x.nama) || "");
+            var foto = String((x && x.foto) || "");
+            var hapus = !!(x && x.hapus_foto);
+            return {
+              jabatan: String((x && x.jabatan) || prev.jabatan || ""),
+              nama: nama || prev.nama || "",
+              foto: foto ? foto : (hapus ? "" : (prev.foto || ""))
+            };
+          });
+          var meta = merged.map(function (m) {
+            return { jabatan: m.jabatan, nama: m.nama };
           });
           setSettingKV_("pejabat_meta", JSON.stringify(meta));
-          list.forEach(function (x, i) {
-            setSettingKV_("pejabat_foto_" + i, String((x && x.foto) || ""));
+          merged.forEach(function (m, i) {
+            setSettingKV_("pejabat_foto_" + i, m.foto);
           });
           cacheClear_();
           return ok_();
@@ -497,18 +512,38 @@ function doPost(e) {
       }
 
       case "get_settings": {
-        requireAdmin_(p);
+        requireUser_(p, null);   // anggota pun perlu info nominal/QRIS/rekening
         return ok_({ settings: payment_() });
       }
 
       case "set_settings": {
         requireAdmin_(p);
         return lock_(function () {
-          if (p.dues_default != null) setSettingKV_("dues_default", Number(p.dues_default || 0));
-          if (p.dues_override !== undefined) setSettingKV_("dues_override", JSON.stringify(p.dues_override || {}));
-          if (p.qris_image !== undefined) setSettingKV_("qris_image", String(p.qris_image || ""));
-          if (p.qris_note !== undefined) setSettingKV_("qris_note", String(p.qris_note || ""));
-          if (p.banks !== undefined) setSettingKV_("banks", JSON.stringify(p.banks || []));
+          // Proteksi: nilai kosong/nol/{} = "tidak diubah".
+          // Hapus QRIS eksplisit lewat qris_clear:true.
+          var prevS = getSettings_();
+          if (p.dues_default != null && Number(p.dues_default) > 0) {
+            setSettingKV_("dues_default", Number(p.dues_default));
+          }
+          if (p.dues_override !== undefined) {
+            var ov = {};
+            try { ov = JSON.parse(prevS.dues_override || "{}"); } catch (e) { ov = {}; }
+            Object.keys(p.dues_override || {}).forEach(function (k) {
+              var v = p.dues_override[k];
+              if (v === "" || v == null) delete ov[k]; else ov[k] = v;
+            });
+            setSettingKV_("dues_override", JSON.stringify(ov));
+          }
+          if (p.qris_clear === true) {
+            setSettingKV_("qris_image", "");
+            setSettingKV_("qris_note", "");
+          } else {
+            if (p.qris_image !== undefined && String(p.qris_image || "") !== "") setSettingKV_("qris_image", String(p.qris_image));
+            if (p.qris_note !== undefined && String(p.qris_note || "") !== "") setSettingKV_("qris_note", String(p.qris_note));
+          }
+          if (p.banks !== undefined && (p.banks || []).some(function (b) { return b && (b.name || b.no || b.owner); })) {
+            setSettingKV_("banks", JSON.stringify(p.banks || []));
+          }
           cacheClear_();
           return ok_();
         });

@@ -411,7 +411,8 @@ window.API = (function () {
       return {
         jabatan: String((x && x.jabatan) || blankPejabat()[i] ? (x && x.jabatan) || blankPejabat()[i].jabatan : ""),
         nama: String((x && x.nama) || ""),
-        foto: String((x && x.foto) || "")
+        foto: String((x && x.foto) || ""),
+        hapus_foto: !!(x && x.hapus_foto)
       };
     });
     return out;

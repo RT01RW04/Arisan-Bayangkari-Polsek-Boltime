@@ -1,5 +1,5 @@
 /* Service worker — cache shell aplikasi agar bisa dipakai offline */
-var CACHE = "bbs-pengelola-v1";
+var CACHE = "bbs-pengelola-v2";
 var ASSETS = [
   "./",
   "./index.html",
@@ -32,18 +32,17 @@ self.addEventListener("fetch", function (e) {
   if (req.method !== "GET") return; // biarkan POST API lewat jaringan
   var url = new URL(req.url);
   if (url.origin !== location.origin) return;
-  // shell: cache-first; navigasi: fallback index.html
+  // Network-first: selalu versi terbaru saat online; cache dipakai saat offline
   e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(function (hit) {
-      if (hit) return hit;
-      return fetch(req).then(function (res) {
-        if (res && res.status === 200 && res.type === "basic") {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put(req, copy); });
-        }
-        return res;
-      }).catch(function () {
-        if (req.mode === "navigate") return caches.match("./index.html");
+    fetch(req).then(function (res) {
+      if (res && res.status === 200 && res.type === "basic") {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+      }
+      return res;
+    }).catch(function () {
+      return caches.match(req, { ignoreSearch: true }).then(function (hit) {
+        return hit || (req.mode === "navigate" ? caches.match("./index.html") : undefined);
       });
     })
   );

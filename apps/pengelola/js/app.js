@@ -497,6 +497,7 @@
           UI.compressImage(f, 320, function (uri) {
             if (!uri) return UI.toast("Gambar tidak bisa dibaca.", "err");
             pejabatDraft[i].foto = uri;
+            pejabatDraft[i].hapus_foto = false;
             $("#pjImg" + i).src = uri;
           });
         };
@@ -507,6 +508,7 @@
       b.addEventListener("click", function () {
         var i = Number(b.dataset.pjhapus);
         pejabatDraft[i].foto = "";
+        pejabatDraft[i].hapus_foto = true;
         $("#pjImg" + i).src = "icons/icon-192.png";
       });
     });
@@ -530,11 +532,13 @@
   function bindAtur() {
     /* ---- pembayaran arisan: nominal, QRIS, rekening ---- */
     state.qrisDraft = "";
+    state.qrisClear = false;
     $("#payQrisBtn").onclick = function () { $("#payQrisFile").click(); };
     $("#payQrisHapus").onclick = function () {
       state.qrisDraft = "";
+      state.qrisClear = true;
       $("#qrisThumb").style.display = "none";
-      $("#qrisStatus").textContent = "Belum ada gambar QRIS.";
+      $("#qrisStatus").textContent = "QRIS akan dihapus saat tombol Simpan ditekan.";
     };
     $("#payQrisFile").onchange = function (e) {
       var f = e.target.files && e.target.files[0];
@@ -543,6 +547,7 @@
         if (!uri) return UI.toast("Gambar tidak bisa dibaca.", "err");
         if (uri.length > 45000) return UI.toast("Gambar terlalu besar — pilih gambar lebih kecil.", "err");
         state.qrisDraft = uri;
+        state.qrisClear = false;
         $("#qrisThumb").src = uri;
         $("#qrisThumb").style.display = "block";
         $("#qrisStatus").textContent = "Gambar QRIS siap disimpan (" + Math.round(uri.length / 1024) + " KB).";
@@ -554,6 +559,7 @@
         dues_default: Number($("#payDues").value || 0),
         dues_override: {},
         qris_image: state.qrisDraft || "",
+        qris_clear: !!state.qrisClear,
         qris_note: $("#payQrisNote").value.trim(),
         banks: [
           { name: $("#payBank1Name").value.trim(), no: $("#payBank1No").value.trim(), owner: $("#payBank1Owner").value.trim() },
@@ -566,6 +572,7 @@
       UI.busy(true);
       API.setSettings(payload).then(function () {
         UI.busy(false);
+        state.qrisClear = false;
         state.settings = Object.assign(state.settings || {}, payload);
         UI.toast("Pengaturan pembayaran tersimpan ✔");
         renderAtur();
@@ -626,13 +633,22 @@
     $("#payPeriode").textContent = p.label;
     API.getPejabat().then(function (list) {
       pejabatDraft = list;
+      try { localStorage.setItem("bbs_pejabat_v1", JSON.stringify({ t: Date.now(), list: list })); } catch (e) {}
       renderPejabatEdit();
-    }).catch(function () {});
+    }).catch(function () {
+      var cached = null;
+      try { cached = JSON.parse(localStorage.getItem("bbs_pejabat_v1") || "null"); } catch (e) {}
+      if (cached && cached.list && cached.list.length) {
+        pejabatDraft = cached.list;
+        renderPejabatEdit();
+      }
+    });
     UI.busy(true);
     API.getSettings().then(function (d) {
       UI.busy(false);
       var st = d.settings || {};
       state.settings = st;
+      try { localStorage.setItem("bbs_settings_v1", JSON.stringify({ t: Date.now(), s: st })); } catch (e) {}
       state.qrisDraft = st.qris_image || "";
       $("#payDues").value = st.dues_default != null ? st.dues_default : 100000;
       var ov = (st.dues_override || {})[p.y + "-" + String(p.m).padStart(2, "0")];
@@ -653,7 +669,32 @@
       $("#payBank2Name").value = (banks[1] && banks[1].name) || "";
       $("#payBank2No").value = (banks[1] && banks[1].no) || "";
       $("#payBank2Owner").value = (banks[1] && banks[1].owner) || "";
-    }).catch(function () { UI.busy(false); });
+    }).catch(function () {
+      UI.busy(false);
+      var cached = null;
+      try { cached = JSON.parse(localStorage.getItem("bbs_settings_v1") || "null"); } catch (e) {}
+      if (cached && cached.s) {
+        var st = cached.s;
+        state.settings = st;
+        state.qrisDraft = st.qris_image || "";
+        $("#payDues").value = st.dues_default != null ? st.dues_default : 100000;
+        $("#payQrisNote").value = st.qris_note || "";
+        if (st.qris_image) {
+          $("#qrisThumb").src = st.qris_image;
+          $("#qrisThumb").style.display = "block";
+          $("#qrisStatus").textContent = "Gambar QRIS terpasang (dari cache).";
+        }
+        var banks = st.banks || [];
+        $("#payBank1Name").value = (banks[0] && banks[0].name) || "";
+        $("#payBank1No").value = (banks[0] && banks[0].no) || "";
+        $("#payBank1Owner").value = (banks[0] && banks[0].owner) || "";
+        $("#payBank2Name").value = (banks[1] && banks[1].name) || "";
+        $("#payBank2No").value = (banks[1] && banks[1].no) || "";
+        $("#payBank2Owner").value = (banks[1] && banks[1].owner) || "";
+      } else {
+        UI.toast("Gagal memuat pengaturan — periksa koneksi sebelum menyimpan.", "err");
+      }
+    });
     $("#aturMode").textContent = API.isServer() ? "server Google Sheet" : "lokal";
     var url = API.serverUrl();
     $("#aturServer").textContent = url ? (url.slice(0, 40) + (url.length > 40 ? "…" : "")) : "belum diatur";
