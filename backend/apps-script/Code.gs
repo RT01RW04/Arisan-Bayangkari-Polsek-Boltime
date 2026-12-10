@@ -45,14 +45,22 @@ function lock_(fn) {
   try { return fn(); } finally { lock.releaseLock(); }
 }
 
+/* Versi cache: setiap penulisan data menaikkan versi →
+   semua cache lama otomatis dianggap kedaluwarsa (tanpa menunggu 60 detik). */
+function ver_() {
+  try { return PropertiesService.getScriptProperties().getProperty("CACHE_VER") || "0"; } catch (e) { return "0"; }
+}
 function cacheGet_(k) {
-  try { return JSON.parse(CacheService.getScriptCache().get(k) || "null"); } catch (e) { return null; }
+  try { return JSON.parse(CacheService.getScriptCache().get(ver_() + "::" + k) || "null"); } catch (e) { return null; }
 }
 function cachePut_(k, v, sec) {
-  try { CacheService.getScriptCache().put(k, JSON.stringify(v), sec || 60); } catch (e) {}
+  try { CacheService.getScriptCache().put(ver_() + "::" + k, JSON.stringify(v), sec || 60); } catch (e) {}
 }
 function cacheClear_() {
-  try { CacheService.getScriptCache().removeAll([]); } catch (e) {}
+  try {
+    var props = PropertiesService.getScriptProperties();
+    props.setProperty("CACHE_VER", String(Number(props.getProperty("CACHE_VER") || "0") + 1));
+  } catch (e) {}
 }
 
 /* ---------------------- struktur tab ----------------------
