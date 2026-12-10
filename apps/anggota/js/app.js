@@ -40,7 +40,7 @@
   function updateModeInfo() {
     var url = API.serverUrl();
     $("#modeInfo").textContent = "Mode: " + (url ? "server Google Sheet" : "lokal (data di HP ini)") +
-      " · v" + ((window.CONFIG && CONFIG.VER) || "?");
+      " · " + ((window.CONFIG && CONFIG.VER) || "?");
     $("#serverUrl").value = url || "";
   }
   function bindAuth() {
@@ -142,6 +142,7 @@
     $("#undianPeriode").textContent = "Periode " + p.label;
     $("#haloSub").textContent = "Selamat datang, " + (state.user.nama || "Anggota no. " + state.user.id);
     UI.busy(true);
+    renderPejabat();
     API.getPeriod(p.y, p.m).then(function (d) {
       UI.busy(false);
       state.payment = d.settings || {};
@@ -168,7 +169,6 @@
       var dr = d.draw || {};
       $("#undianNama").textContent = dr.nama || "Belum ditentukan";
       $("#undianNote").textContent = dr.note || "";
-      renderPejabat();
     }).catch(function (e) {
       UI.busy(false);
       UI.toast(e.message || "Gagal memuat data", "err");
@@ -214,10 +214,8 @@
       '<div class="sub">Sebutkan kode ini saat transfer / tunjukkan saat bayar</div></div>' +
       '<button class="btn small secondary" data-copy="' + UI.esc(kode) + '" data-copy-msg="Kode billing disalin ✔">Salin</button></div>';
 
-    if (pay.qris_image) {
-      html += '<div class="group-label" style="margin:12px 2px 2px">Bayar via QRIS</div>' +
-        '<img class="qris-img" src="' + pay.qris_image + '" alt="QRIS">' +
-        (pay.qris_note ? '<p class="pull-note">' + UI.esc(pay.qris_note) + "</p>" : "");
+    if (pay.qris_image || pay.qris_ada) {
+      html += '<div id="qrisArea">' + qrisHtml(pay) + "</div>";
     }
     var banks = (pay.banks || []).filter(function (b) { return b && (b.no || b.name); });
     if (banks.length) {
@@ -229,7 +227,7 @@
           '<button class="btn small secondary" data-copy="' + UI.esc(b.no || "") + '" data-copy-msg="Nomor rekening disalin ✔">Salin</button></div>';
       });
     }
-    if (!pay.qris_image && !banks.length) {
+    if (!pay.qris_image && !pay.qris_ada && !banks.length) {
       html += '<div class="empty">Pengelola belum mengatur QRIS / rekening bank.<br>Hubungi pengelola arisan untuk cara pembayaran.</div>';
     }
     html += '<p class="pull-note">Setelah membayar, ketuk "Iuran sudah dibayar" di Beranda.<br>Pengelola akan mencocokkan dengan kode billing Anda.</p>';
@@ -237,6 +235,26 @@
     UI.sheet("Cara Pembayaran Arisan", html);
     var t = $("#btnTutupBayar");
     if (t) t.onclick = UI.closeSheet;
+    function qrisHtml(pp) {
+      return pp.qris_image
+        ? '<div class="group-label" style="margin:12px 2px 2px">Bayar via QRIS</div>' +
+          '<img class="qris-img" src="' + pp.qris_image + '" alt="QRIS">' +
+          (pp.qris_note ? '<p class="pull-note">' + UI.esc(pp.qris_note) + "</p>" : "")
+        : '<div class="empty">Memuat QRIS…</div>';
+    }
+    if (!pay.qris_image && pay.qris_ada) {
+      API.getSettings().then(function (d) {
+        var st = (d && d.settings) || {};
+        pay.qris_image = st.qris_image || "";
+        pay.qris_note = st.qris_note || "";
+        if ((!pay.banks || !pay.banks.length) && st.banks && st.banks.length) pay.banks = st.banks;
+        var area = $("#qrisArea");
+        if (area) area.innerHTML = qrisHtml(pay);
+      }).catch(function () {
+        var area = $("#qrisArea");
+        if (area) area.innerHTML = '<div class="empty">QRIS belum bisa dimuat — ketuk menu ini lagi.</div>';
+      });
+    }
   }
 
   /* ---------------- data diri ---------------- */

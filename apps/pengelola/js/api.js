@@ -297,6 +297,14 @@ window.API = (function () {
     });
   }
 
+  function getMember(no) {
+    return adminGuard().then(function () {
+      if (isServer()) return call("get_member", { no: no }).then(function (d) { return d.member; });
+      var db = loadDB();
+      var m = (db.members || []).filter(function (x) { return Number(x.no) === Number(no); })[0];
+      return m ? Object.assign({}, m, { pin: undefined }) : null;
+    });
+  }
   function upsertMember(no, fields) {
     return adminGuard().then(function () {
       if (isServer()) return call("upsert_member", { no: no, fields: fields });
@@ -468,7 +476,7 @@ window.API = (function () {
     getProfile: getProfile, saveProfile: saveProfile,
     getPeriod: getPeriod, submitStatus: submitStatus, getYear: getYear,
     changePin: changePin,
-    getMembers: getMembers, upsertMember: upsertMember,
+    getMembers: getMembers, getMember: getMember, upsertMember: upsertMember,
     adminSetStatus: adminSetStatus, markAllHadir: markAllHadir, setDraw: setDraw,
     getPejabat: getPejabat, setPejabat: setPejabat,
     getSettings: getSettings, setSettings: setSettings,

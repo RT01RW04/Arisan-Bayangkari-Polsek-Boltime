@@ -62,7 +62,8 @@
   }
   function updateModeInfo() {
     var url = API.serverUrl();
-    $("#modeInfo").textContent = "Mode: " + (url ? "server Google Sheet" : "lokal (data di HP ini)");
+    $("#modeInfo").textContent = "Mode: " + (url ? "server Google Sheet" : "lokal (data di HP ini)") +
+      " · " + ((window.CONFIG && CONFIG.VER) || "?");
     $("#serverUrl").value = url || "";
   }
   function bindAuth() {
@@ -321,6 +322,7 @@
   function openMember(no) {
     var m = state.members[no - 1] || { no: no };
     var mbFoto = m.foto || "";
+    var mbHapus = false;
     var wrap = $("#detailWrap");
     wrap.innerHTML =
       '<div class="detail-sheet">' +
@@ -343,14 +345,22 @@
       '<button class="btn secondary" id="mbBatal">Batal</button></div>' +
       "</div>";
     wrap.classList.add("show");
+    if (!mbFoto && m.has_foto) {
+      var imgAwal = $("#mbImg");
+      API.getMember(no).then(function (full) {
+        if (full && full.foto && imgAwal && imgAwal.isConnected) {
+          mbFoto = full.foto; m.foto = full.foto; imgAwal.src = full.foto;
+        }
+      }).catch(function () {});
+    }
     $("#mbFotoBtn").onclick = function () { $("#mbFotoFile").click(); };
-    $("#mbFotoHapus").onclick = function () { mbFoto = ""; $("#mbImg").src = "icons/icon-192.png"; };
+    $("#mbFotoHapus").onclick = function () { mbFoto = ""; mbHapus = true; $("#mbImg").src = "icons/icon-192.png"; };
     $("#mbFotoFile").onchange = function (e) {
       var f = e.target.files && e.target.files[0];
       if (!f) return;
       UI.compressImage(f, 320, function (uri) {
         if (!uri) return UI.toast("Gambar tidak bisa dibaca.", "err");
-        mbFoto = uri; $("#mbImg").src = uri;
+        mbFoto = uri; mbHapus = false; $("#mbImg").src = uri;
       });
       e.target.value = "";
     };
@@ -363,7 +373,7 @@
       API.upsertMember(no, {
         nama: nama, pangkat: $("#mbPangkat").value.trim(), nrp: $("#mbNrp").value.trim(),
         jabatan: $("#mbJabatan").value.trim(), hp: $("#mbHp").value.trim(), alamat: $("#mbAlamat").value.trim(),
-        foto: mbFoto
+        foto: mbFoto, hapus_foto: mbHapus
       }).then(function () {
         UI.busy(false);
         wrap.classList.remove("show");
@@ -703,7 +713,7 @@
         UI.toast("Gagal memuat pengaturan — periksa koneksi sebelum menyimpan.", "err");
       }
     });
-    $("#aturMode").textContent = (API.isServer() ? "server Google Sheet" : "lokal") + " · v" + ((window.CONFIG && CONFIG.VER) || "?");
+    $("#aturMode").textContent = (API.isServer() ? "server Google Sheet" : "lokal") + " · " + ((window.CONFIG && CONFIG.VER) || "?");
     var url = API.serverUrl();
     $("#aturServer").textContent = url ? (url.slice(0, 40) + (url.length > 40 ? "…" : "")) : "belum diatur";
   }

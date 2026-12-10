@@ -16,7 +16,11 @@ var JUMLAH = 148;
 
 /* ---------------------- util dasar ---------------------- */
 
-function ss_() { return SpreadsheetApp.openById(SHEET_ID); }
+var SS_ = null;
+function ss_() {
+  if (!SS_) SS_ = SpreadsheetApp.openById(SHEET_ID);
+  return SS_;
+}
 
 function sheet_(name) {
   var s = ss_().getSheetByName(name);
@@ -96,9 +100,12 @@ function ensureSchema_() {
 }
 
 function getSettings_() {
+  var hit = cacheGet_("set");
+  if (hit) return hit;
   var out = {};
   var v = sheet_("PENGATURAN").getDataRange().getValues();
   for (var i = 1; i < v.length; i++) out[v[i][0]] = v[i][1];
+  cachePut_("set", out, 300);
   return out;
 }
 
@@ -115,6 +122,14 @@ function payment_() {
     qris_note: s.qris_note || "",
     banks: banks
   };
+}
+
+/* Versi ringan untuk get_period (tanpa gambar QRIS ~45KB — dimuat terpisah saat perlu) */
+function paymentLite_() {
+  var p = payment_();
+  p.qris_ada = !!p.qris_image;
+  p.qris_image = "";
+  return p;
 }
 
 /* Pengurus Bayangkari (Ketua & Wakil Ketua) — foto disimpan per baris */
@@ -140,6 +155,8 @@ function setSettingKV_(k, v) {
 }
 
 function members_() {
+  var hit = cacheGet_("members");
+  if (hit) return hit;
   var v = sheet_("DATA ANGGOTA").getDataRange().getValues();
   var out = [];
   for (var i = 1; i < v.length; i++) {
@@ -149,10 +166,16 @@ function members_() {
     out.push({
       no: no, nama: v[i][1] || "", pangkat: v[i][2] || "", nrp: String(v[i][3] || ""),
       jabatan: v[i][4] || "", hp: String(v[i][5] || ""), alamat: v[i][6] || "", ket: v[i][7] || "",
-      foto: String(v[i][8] || "")
+      has_foto: !!(v[i][8] && String(v[i][8]).length > 8), foto: ""
     });
   }
+  cachePut_("members", out, 300);
   return out;
+}
+/* Foto satu anggota — dibaca langsung (tidak ikut cache daftar, agar payload ringan) */
+function memberFoto_(no) {
+  var r = findMemberRow_(no);
+  return r > 0 ? String(sheet_("DATA ANGGOTA").getRange(r, 9).getValue() || "") : "";
 }
 
 function findMemberRow_(no) {
@@ -269,14 +292,20 @@ function writeStatus_(y, m, no, data, oleh) {
 function drawSheet_() { return sheet_("IURAN & UNDIAN"); }
 
 function readDraw_(y, m) {
+  var key = "dr_" + y + "_" + m;
+  var hit = cacheGet_(key);
+  if (hit) return hit;
   var s = drawSheet_();
   var v = s.getDataRange().getValues();
+  var res = { no: 0, nama: "", note: "" };
   for (var i = 1; i < v.length; i++) {
     if (Number(v[i][0]) === Number(y) && v[i][1] === UI_BULAN_(m)) {
-      return { no: Number(v[i][7] || 0), nama: v[i][6] || "", note: v[i][8] || "" };
+      res = { no: Number(v[i][7] || 0), nama: v[i][6] || "", note: v[i][8] || "" };
+      break;
     }
   }
-  return { no: 0, nama: "", note: "" };
+  cachePut_(key, res, 300);
+  return res;
 }
 
 function UI_BULAN_(m) {
@@ -338,7 +367,13 @@ function doPost(e) {
 
       case "get_profile": {
         var rows = members_();
-        for (var i = 0; i < rows.length; i++) if (Number(rows[i].no) === Number(p.no)) return ok_({ member: rows[i] });
+        for (var i = 0; i < rows.length; i++) {
+          if (Number(rows[i].no) === Number(p.no)) {
+            var mm = rows[i];
+            mm.foto = memberFoto_(p.no);
+            return ok_({ member: mm });
+          }
+        }
         return err_("Anggota tidak ditemukan");
       }
 
@@ -374,7 +409,7 @@ function doPost(e) {
         return ok_({
           y: Number(p.y), m: Number(p.m), records: recs, summary: s2,
           draw: readDraw_(p.y, p.m),
-          settings: payment_()
+          settings: paymentLite_()
         });
       }
 
@@ -398,7 +433,20 @@ function doPost(e) {
 
       case "get_members": {
         requireAdmin_(p);
-        return ok_({ members: members_() });
+        return ok_({ members: members_() });   // ringan: foto dibuat flag has_foto
+      }
+
+      case "get_member": {
+        requireAdmin_(p);
+        var rowsM = members_();
+        for (var i = 0; i < rowsM.length; i++) {
+          if (Number(rowsM[i].no) === Number(p.no)) {
+            var mm2 = rowsM[i];
+            mm2.foto = memberFoto_(p.no);
+            return ok_({ member: mm2 });
+          }
+        }
+        return err_("Anggota tidak ditemukan");
       }
 
       case "upsert_member": {
@@ -407,8 +455,12 @@ function doPost(e) {
           var s3 = sheet_("DATA ANGGOTA");
           var r3 = findMemberRow_(p.no);
           var f3 = p.fields || {};
+          // Proteksi: foto kosong = tidak diubah; hapus_foto:true = hapus foto
+          var foto = String(f3.foto || "");
+          if (f3.hapus_foto) foto = "";
+          else if (!foto && r3 > 0) foto = String(s3.getRange(r3, 9).getValue() || "");
           var line3 = [Number(p.no), f3.nama || "", f3.pangkat || "", f3.nrp || "",
-            f3.jabatan || "", f3.hp || "", f3.alamat || "", f3.ket || "", f3.foto || ""];
+            f3.jabatan || "", f3.hp || "", f3.alamat || "", f3.ket || "", foto];
           if (r3 > 0) s3.getRange(r3, 1, 1, 9).setValues([line3]);
           else s3.getRange(s3.getLastRow() + 1, 1, 1, 9).setValues([line3]);
           cacheClear_();
