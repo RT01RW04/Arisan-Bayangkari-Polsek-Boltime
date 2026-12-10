@@ -1,0 +1,466 @@
+/**
+ * ============================================================
+ *  BACKEND ABSENSI ARISAN BAYANGKARI POLSEK BOLTIME
+ *  Google Apps Script — Web App API untuk aplikasi PWA
+ *  Anggota & Pengelola (Google Sheet sebagai basis data).
+ *
+ *  Pemasangan lengkap: lihat README.md di folder ini.
+ * ============================================================
+ */
+
+var SHEET_ID = "1yCMztSBMIVi5YLUvlSFL_zoFsrD0hoC97iH-YRmVCtg"; // ID Google Sheet
+var APP_SECRET = "BOLTIME-ARISAN-2026";   // harus sama dengan CONFIG.APP_SECRET di aplikasi
+var ADMIN_CODE = "PENGELOLA";             // kode login pengelola
+var DEFAULT_PIN = "1234";                 // PIN bawaan semua anggota
+var JUMLAH = 148;
+
+/* ---------------------- util dasar ---------------------- */
+
+function ss_() { return SpreadsheetApp.openById(SHEET_ID); }
+
+function sheet_(name) {
+  var s = ss_().getSheetByName(name);
+  if (!s) { s = ss_().insertSheet(name); }
+  return s;
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function ok_(extra) { return json_(Object.assign({ ok: true }, extra || {})); }
+function err_(msg, code) { return json_(Object.assign({ ok: false, error: msg }, code ? { code: code } : {})); }
+
+function hashPin_(pin) {
+  var raw = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, pin + "::" + APP_SECRET);
+  return raw.map(function (b) { return ("0" + (b & 0xff).toString(16)).slice(-2); }).join("");
+}
+
+function key_(y, m) { return y + "-" + ("0" + m).slice(-2); }
+
+function lock_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+function cacheGet_(k) {
+  try { return JSON.parse(CacheService.getScriptCache().get(k) || "null"); } catch (e) { return null; }
+}
+function cachePut_(k, v, sec) {
+  try { CacheService.getScriptCache().put(k, JSON.stringify(v), sec || 60); } catch (e) {}
+}
+function cacheClear_() {
+  try { CacheService.getScriptCache().removeAll([]); } catch (e) {}
+}
+
+/* ---------------------- struktur tab ----------------------
+   DATA ANGGOTA  : NO | NAMA | PANGKAT | NRP | JABATAN | HP | ALAMAT | KETERANGAN
+   ABSENSI <tahun>: NO | NAMA | Jan..Des (status H/I/S/TK)
+   IURAN <tahun> : TAHUN | BULAN | NO | NAMA | IURAN | LUNAS | KETERANGAN | OLEH | WAKTU
+   IURAN & UNDIAN: TAHUN | BULAN | TGL | JML HADIR | IURAN/ANGGOTA | TOTAL | PENERIMA | NO | KETERANGAN
+   AKUN          : ID | ROLE | NAMA | PIN_HASH | DIPERBARUI
+   PENGATURAN    : KUNCI | NILAI
+----------------------------------------------------------- */
+
+function ensureSchema_() {
+  if (sheet_("PENGATURAN").getLastRow() === 0) {
+    sheet_("PENGATURAN").getRange(1, 1, 1, 2).setValues([["KUNCI", "NILAI"]]);
+    sheet_("PENGATURAN").getRange(2, 1, 3, 2).setValues([
+      ["APP_SECRET", APP_SECRET],
+      ["dues_default", 100000],
+      ["admin_code", ADMIN_CODE]
+    ]);
+  }
+  var akun = sheet_("AKUN");
+  if (akun.getLastRow() === 0) {
+    akun.getRange(1, 1, 1, 5).setValues([["ID", "ROLE", "NAMA", "PIN_HASH", "DIPERBARUI"]]);
+    akun.getRange(2, 1, 1, 5).setValues([[ADMIN_CODE, "pengelola", "Pengelola", hashPin_(DEFAULT_PIN), new Date()]]);
+    // seed semua anggota dari DATA ANGGOTA
+    var da = sheet_("DATA ANGGOTA").getDataRange().getValues();
+    var rows = [];
+    for (var i = 1; i < da.length; i++) {
+      if (da[i][0]) rows.push([String(da[i][0]), "anggota", da[i][1] || ("Anggota " + da[i][0]), hashPin_(DEFAULT_PIN), new Date()]);
+    }
+    if (rows.length) akun.getRange(akun.getLastRow() + 1, 1, rows.length, 5).setValues(rows);
+  }
+}
+
+function getSettings_() {
+  var out = {};
+  var v = sheet_("PENGATURAN").getDataRange().getValues();
+  for (var i = 1; i < v.length; i++) out[v[i][0]] = v[i][1];
+  return out;
+}
+
+function members_() {
+  var v = sheet_("DATA ANGGOTA").getDataRange().getValues();
+  var out = [];
+  for (var i = 1; i < v.length; i++) {
+    if (v[i][0] === "" || v[i][0] == null) continue;
+    out.push({
+      no: Number(v[i][0]), nama: v[i][1] || "", pangkat: v[i][2] || "", nrp: String(v[i][3] || ""),
+      jabatan: v[i][4] || "", hp: String(v[i][5] || ""), alamat: v[i][6] || "", ket: v[i][7] || ""
+    });
+  }
+  return out;
+}
+
+function findMemberRow_(no) {
+  var v = sheet_("DATA ANGGOTA").getDataRange().getValues();
+  for (var i = 1; i < v.length; i++) if (Number(v[i][0]) === Number(no)) return i + 1;
+  return -1;
+}
+
+function authCheck_(role, id, cred, direct) {
+  var v = sheet_("AKUN").getDataRange().getValues();
+  // direct = true → cred adalah token (SHA-256(pin::APP_SECRET)) hasil hitungan klien
+  var h = direct ? String(cred || "") : hashPin_(String(cred || ""));
+  for (var i = 1; i < v.length; i++) {
+    if (String(v[i][0]).toUpperCase() === String(id).toUpperCase() && v[i][1] === role) {
+      return String(v[i][3]) === h ? { id: String(v[i][0]), nama: v[i][2], role: role } : null;
+    }
+  }
+  return null;
+}
+
+function requireUser_(p, role) {
+  var u = authCheck_(role || p.role, p.id || p.no, p.token, true);
+  if (!u) throw new Error("Sesi tidak sah / PIN salah. Silakan login ulang.");
+  return u;
+}
+
+function requireAdmin_(p) {
+  return requireUser_(p, "pengelola");
+}
+
+/* ---------------------- status & iuran ---------------------- */
+
+function attSheet_(y) {
+  var name = "ABSENSI " + y;
+  var s = sheet_(name);
+  if (s.getLastRow() === 0) {
+    var head = ["NO.", "NAMA"];
+    for (var i = 1; i <= 12; i++) head.push(("0" + i).slice(-2) + "/20");
+    s.getRange(1, 1, 1, 14).setValues([head]);
+  }
+  return s;
+}
+
+function iuranSheet_(y) {
+  var name = "IURAN " + y;
+  var s = sheet_(name);
+  if (s.getLastRow() === 0) {
+    s.getRange(1, 1, 1, 9).setValues([["TAHUN", "BULAN", "NO", "NAMA", "IURAN", "LUNAS", "KETERANGAN", "OLEH", "WAKTU"]]);
+  }
+  return s;
+}
+
+function readStatus_(y, m) {
+  var key = "st_" + key_(y, m);
+  var hit = cacheGet_(key);
+  if (hit) return hit;
+  var s = attSheet_(y);
+  var v = s.getDataRange().getValues();
+  var recs = {};
+  for (var i = 1; i < v.length; i++) {
+    var st = v[i][1 + m] || "";
+    if (st) recs[String(v[i][0])] = { status: st };
+  }
+  // gabungkan info iuran
+  var iv = iuranSheet_(y).getDataRange().getValues();
+  for (var j = 1; j < iv.length; j++) {
+    if (Number(iv[j][1]) !== Number(m)) continue;
+    var no = String(iv[j][2]);
+    recs[no] = Object.assign(recs[no] || {}, {
+      dues: Number(iv[j][4] || 0), paid: iv[j][5] || "", note: iv[j][6] || "",
+      by: iv[j][7] || "", time: iv[j][8] ? String(iv[j][8]) : ""
+    });
+  }
+  cachePut_(key, recs);
+  return recs;
+}
+
+function writeStatus_(y, m, no, data, oleh) {
+  lock_(function () {
+    // 1) matriks kehadiran
+    var s = attSheet_(y);
+    var v = s.getDataRange().getValues();
+    var row = -1;
+    for (var i = 1; i < v.length; i++) if (Number(v[i][0]) === Number(no)) { row = i + 1; break; }
+    if (row < 0) {
+      var mRow = findMemberRow_(no);
+      var nama = mRow > 0 ? sheet_("DATA ANGGOTA").getRange(mRow, 2).getValue() : "";
+      row = s.getLastRow() + 1;
+      s.getRange(row, 1, 1, 2).setValues([[Number(no), nama]]);
+    }
+    s.getRange(row, 1 + m).setValue(data.status || "");
+
+    // 2) baris iuran (satu baris per anggota per bulan)
+    var is = iuranSheet_(y);
+    var iv = is.getDataRange().getValues();
+    var iRow = -1;
+    for (var j = 1; j < iv.length; j++) {
+      if (Number(iv[j][1]) === Number(m) && Number(iv[j][2]) === Number(no)) { iRow = j + 1; break; }
+    }
+    var nama2 = s.getRange(row, 2).getValue();
+    var line = [Number(y), Number(m), Number(no), nama2,
+      Number(data.dues || 0), data.paid || "", data.note || "", oleh || "", new Date()];
+    if (iRow > 0) is.getRange(iRow, 1, 1, 9).setValues([line]);
+    else is.getRange(is.getLastRow() + 1, 1, 1, 9).setValues([line]);
+  });
+  cacheClear_();
+}
+
+/* ---------------------- undian ---------------------- */
+
+function drawSheet_() { return sheet_("IURAN & UNDIAN"); }
+
+function readDraw_(y, m) {
+  var s = drawSheet_();
+  var v = s.getDataRange().getValues();
+  for (var i = 1; i < v.length; i++) {
+    if (Number(v[i][0]) === Number(y) && v[i][1] === UI_BULAN_(m)) {
+      return { no: Number(v[i][7] || 0), nama: v[i][6] || "", note: v[i][8] || "" };
+    }
+  }
+  return { no: 0, nama: "", note: "" };
+}
+
+function UI_BULAN_(m) {
+  return ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli",
+    "Agustus", "September", "Oktober", "November", "Desember"][Number(m) - 1];
+}
+
+function writeDraw_(y, m, no, note) {
+  lock_(function () {
+    var s = drawSheet_();
+    if (s.getLastRow() === 0) {
+      s.getRange(1, 1, 1, 9).setValues([["TAHUN", "BULAN", "TGL PERTEMUAN", "JML HADIR",
+        "IURAN / ANGGOTA (Rp)", "TOTAL TERKUMPUL (Rp)", "PENERIMA ARISAN", "NO. ANGGOTA", "KETERANGAN"]]);
+    }
+    var v = s.getDataRange().getValues();
+    var row = -1;
+    for (var i = 1; i < v.length; i++) {
+      if (Number(v[i][0]) === Number(y) && v[i][1] === UI_BULAN_(m)) { row = i + 1; break; }
+    }
+    var nama = "";
+    if (no) {
+      var mr = findMemberRow_(no);
+      if (mr > 0) nama = sheet_("DATA ANGGOTA").getRange(mr, 2).getValue();
+    }
+    var line = [Number(y), UI_BULAN_(m), "20/" + ("0" + m).slice(-2) + "/" + y, "", "", "",
+      no ? nama : "", Number(no || 0), note || ""];
+    if (row > 0) s.getRange(row, 1, 1, 9).setValues([line]);
+    else s.getRange(s.getLastRow() + 1, 1, 1, 9).setValues([line]);
+  });
+  cacheClear_();
+}
+
+/* ---------------------- router utama ---------------------- */
+
+function doGet(e) {
+  var action = (e && e.parameter && e.parameter.action) || "ping";
+  if (action === "ping") return ok_({ pong: true, waktu: new Date().toISOString() });
+  return err_("Gunakan POST untuk aksi: " + action);
+}
+
+function doPost(e) {
+  try {
+    ensureSchema_();
+    var p = {};
+    try { p = JSON.parse((e && e.postData && e.postData.contents) || "{}"); } catch (x) { return err_("Body tidak valid"); }
+
+    if (String(p.app_secret || "") !== String(APP_SECRET)) return err_("APP_SECRET salah", 403);
+
+    switch (p.action) {
+
+      case "ping":
+        return ok_({ pong: true, waktu: new Date().toISOString() });
+
+      case "login": {
+        var u = authCheck_(p.role, p.id, p.token, true);
+        if (!u) return err_("Login gagal: periksa nomor/kode dan PIN", 401);
+        return ok_({ user: u });
+      }
+
+      case "get_profile": {
+        var rows = members_();
+        for (var i = 0; i < rows.length; i++) if (Number(rows[i].no) === Number(p.no)) return ok_({ member: rows[i] });
+        return err_("Anggota tidak ditemukan");
+      }
+
+      case "save_profile": {
+        var me = requireUser_(p, "anggota");
+        if (String(me.id) !== String(p.no)) return err_("Tidak boleh mengubah data anggota lain", 403);
+        return lock_(function () {
+          var r = findMemberRow_(p.no);
+          if (r < 0) return err_("Anggota tidak ditemukan");
+          var s = sheet_("DATA ANGGOTA");
+          var f = p.fields || {};
+          var line = [Number(p.no), f.nama || "", f.pangkat || "", f.nrp || "",
+            f.jabatan || "", f.hp || "", f.alamat || "", f.ket || ""];
+          s.getRange(r, 1, 1, 8).setValues([line]);
+          cacheClear_();
+          return ok_({
+            member: { no: Number(p.no), nama: line[1], pangkat: line[2], nrp: line[3], jabatan: line[4], hp: line[5], alamat: line[6], ket: line[7] }
+          });
+        });
+      }
+
+      case "get_period": {
+        var recs = readStatus_(p.y, p.m);
+        var ms = members_();
+        var s2 = { hadir: 0, izin: 0, sakit: 0, tk: 0, belum: 0, total: 0, lunas: 0 };
+        ms.forEach(function (mm) {
+          if (!mm.nama) return;
+          var r = recs[String(mm.no)] || {};
+          if (r.status === "H") s2.hadir++; else if (r.status === "I") s2.izin++;
+          else if (r.status === "S") s2.sakit++; else if (r.status === "TK") s2.tk++; else s2.belum++;
+          if (r.paid === "Y") { s2.total += Number(r.dues || 0); s2.lunas++; }
+        });
+        return ok_({
+          y: Number(p.y), m: Number(p.m), records: recs, summary: s2,
+          draw: readDraw_(p.y, p.m),
+          settings: { dues_default: Number(getSettings_().dues_default || 100000) }
+        });
+      }
+
+      case "submit_status": {
+        var me2 = requireUser_(p, "anggota");
+        if (String(me2.id) !== String(p.no)) return err_("Hanya boleh mengisi absen sendiri", 403);
+        if (["H", "I", "S", "TK", ""].indexOf(p.status || "") < 0) return err_("Status tidak valid");
+        writeStatus_(p.y, p.m, p.no, {
+          status: p.status, dues: p.dues, paid: p.paid, note: p.note
+        }, "anggota");
+        return ok_();
+      }
+
+      case "get_year": {
+        var months = {};
+        for (var mi = 1; mi <= 12; mi++) months[mi] = readStatus_(p.y, mi);
+        var draws = {};
+        for (var dm = 1; dm <= 12; dm++) draws[key_(p.y, dm)] = readDraw_(p.y, dm);
+        return ok_({ y: Number(p.y), months: months, draws: draws });
+      }
+
+      case "get_members": {
+        requireAdmin_(p);
+        return ok_({ members: members_() });
+      }
+
+      case "upsert_member": {
+        requireAdmin_(p);
+        return lock_(function () {
+          var s3 = sheet_("DATA ANGGOTA");
+          var r3 = findMemberRow_(p.no);
+          var f3 = p.fields || {};
+          var line3 = [Number(p.no), f3.nama || "", f3.pangkat || "", f3.nrp || "",
+            f3.jabatan || "", f3.hp || "", f3.alamat || "", f3.ket || ""];
+          if (r3 > 0) s3.getRange(r3, 1, 1, 8).setValues([line3]);
+          else s3.getRange(s3.getLastRow() + 1, 1, 1, 8).setValues([line3]);
+          cacheClear_();
+          return ok_();
+        });
+      }
+
+      case "set_status": {
+        requireAdmin_(p);
+        writeStatus_(p.y, p.m, p.no, {
+          status: p.status, dues: p.dues, paid: p.paid, note: p.note
+        }, "pengelola");
+        return ok_();
+      }
+
+      case "mark_all_hadir": {
+        requireAdmin_(p);
+        var recs2 = readStatus_(p.y, p.m);
+        var duesDef = Number(getSettings_().dues_default || 100000);
+        members_().forEach(function (mm) {
+          if (!mm.nama) return;
+          var r = recs2[String(mm.no)] || {};
+          if (!r.status) {
+            writeStatus_(p.y, p.m, mm.no, {
+              status: "H", dues: r.dues != null ? r.dues : duesDef, paid: r.paid || "", note: r.note || ""
+            }, "pengelola");
+          }
+        });
+        return ok_();
+      }
+
+      case "set_draw": {
+        requireAdmin_(p);
+        writeDraw_(p.y, p.m, p.no, p.note);
+        return ok_();
+      }
+
+      case "set_pin": {
+        // Pengelola boleh reset PIN anggota lain (kirim "no").
+        // Ganti PIN sendiri: kirim old_token + new_pin tanpa "no".
+        return lock_(function () {
+          var v = sheet_("AKUN").getDataRange().getValues();
+          var targetNo = (p.no != null && String(p.no) !== "") ? String(p.no) : null;
+          var role, id;
+          if (targetNo !== null) {
+            if (!authCheck_("pengelola", p.id, p.token, true))
+              return err_("Hanya pengelola yang boleh reset PIN anggota", 403);
+            role = "anggota"; id = targetNo;
+          } else {
+            var me3 = requireUser_(p, null); // role dari sesi (anggota/pengelola)
+            role = me3.role; id = String(me3.id);
+            if (!authCheck_(role, id, p.old_token, true)) return err_("PIN lama salah");
+          }
+          if (!p.new_pin || String(p.new_pin).length < 4) return err_("PIN baru minimal 4 digit");
+          for (var i4 = 1; i4 < v.length; i4++) {
+            if (String(v[i4][0]).toUpperCase() === id.toUpperCase() && v[i4][1] === role) {
+              sheet_("AKUN").getRange(i4 + 1, 4).setValue(hashPin_(String(p.new_pin)));
+              sheet_("AKUN").getRange(i4 + 1, 5).setValue(new Date());
+              cacheClear_();
+              return ok_();
+            }
+          }
+          return err_("Akun tidak ditemukan");
+        });
+      }
+
+      case "get_settings": {
+        requireAdmin_(p);
+        return ok_({ settings: { dues_default: Number(getSettings_().dues_default || 100000) } });
+      }
+
+      case "set_settings": {
+        requireAdmin_(p);
+        return lock_(function () {
+          var s4 = sheet_("PENGATURAN");
+          var v4 = s4.getDataRange().getValues();
+          var done = false;
+          for (var i5 = 1; i5 < v4.length; i5++) {
+            if (v4[i5][0] === "dues_default") {
+              s4.getRange(i5 + 1, 2).setValue(Number(p.dues_default || 0));
+              done = true;
+            }
+          }
+          if (!done) s4.getRange(s4.getLastRow() + 1, 1, 2).setValues([["dues_default", Number(p.dues_default || 0)]]);
+          cacheClear_();
+          return ok_();
+        });
+      }
+
+      default:
+        return err_("Aksi tidak dikenal: " + p.action);
+    }
+  } catch (err) {
+    return err_(String(err && err.message || err));
+  }
+}
+
+/**
+ * Jalankan SEKALI dari editor Apps Script (menu Run > setup)
+ * setelah SHEET_ID diisi, untuk membuat tab AKUN/PENGATURAN
+ * dan mendaftarkan PIN bawaan 148 anggota.
+ */
+function setup() {
+  ensureSchema_();
+  Logger.log("Setup selesai. Tab AKUN & PENGATURAN siap.");
+}

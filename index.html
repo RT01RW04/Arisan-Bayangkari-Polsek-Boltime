@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Absensi Arisan Bayangkari Polsek Boltime</title>
+<style>
+:root{
+  --navy:#12305a; --blue:#1f4e8c; --blue2:#2f6bb5; --gold:#d4af37;
+  --bg:#f3f6fb; --card:#ffffff; --line:#dce5f1; --text:#1b2a44; --muted:#69788f;
+  --green:#12805c; --greenbg:#e2f6ee; --amber:#a86b00; --amberbg:#fff3d9;
+  --red:#b33131; --redbg:#fdeaea; --greybg:#eef2f8;
+  --shadow:0 2px 12px rgba(18,48,90,.07);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+.app{display:flex;min-height:100vh}
+.sidebar{width:252px;flex:0 0 252px;background:linear-gradient(165deg,#0e2749 0%,#153a6d 60%,#1b4c8a 100%);color:#fff;padding:22px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;z-index:5}
+.brand{display:flex;gap:11px;align-items:center;padding:4px 8px 18px;border-bottom:1px solid rgba(255,255,255,.15);margin-bottom:12px}
+.brand svg{flex:0 0 auto}
+.brand b{display:block;font-size:14px;letter-spacing:.3px}
+.brand span{display:block;font-size:11px;color:#bcd2ee;letter-spacing:.5px}
+.nav-btn{display:flex;gap:11px;align-items:center;width:100%;text-align:left;border:0;background:transparent;color:#d5e3f6;padding:11px 13px;border-radius:9px;font-size:13.5px;cursor:pointer;font-weight:500;transition:.15s}
+.nav-btn:hover{background:rgba(255,255,255,.09);color:#fff}
+.nav-btn.active{background:var(--gold);color:#172d4e;font-weight:700;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.nav-btn .ic{font-size:16px;width:20px;text-align:center}
+.side-foot{margin-top:auto;font-size:11px;color:#a9c2e2;padding:14px 10px 2px;border-top:1px solid rgba(255,255,255,.15)}
+.side-foot b{color:#fff}
+.main{flex:1;min-width:0;padding:22px 26px 50px}
+.topbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:20px}
+.page-title h1{margin:0;font-size:21px;color:var(--navy);letter-spacing:-.3px}
+.page-title p{margin:3px 0 0;color:var(--muted);font-size:12.5px}
+.period-box{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;box-shadow:var(--shadow);flex-wrap:wrap}
+.period-box label{font-size:11.5px;color:var(--muted);font-weight:600}
+select,input,textarea{font-family:inherit;font-size:13px;color:var(--text);border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;outline:none}
+select:focus,input:focus,textarea:focus{border-color:var(--blue2);box-shadow:0 0 0 3px rgba(47,107,181,.13)}
+.btn{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:8px;padding:8px 13px;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:var(--blue2);background:#f6faff}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:#173e72}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#20344f}
+.btn.gold:hover{background:#c49c24}
+.btn.danger{color:var(--red);border-color:#f0c3c3}
+.btn.sm{padding:5px 9px;font-size:11.5px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
+.card h2{font-size:14.5px;margin:0 0 4px;color:var(--navy)}
+.card .sub{font-size:12px;color:var(--muted);margin:0 0 14px}
+.view{display:none}
+.view.active{display:block}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px;margin-bottom:16px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px 16px;box-shadow:var(--shadow);border-left:4px solid var(--blue)}
+.stat .lab{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.stat .val{font-size:26px;font-weight:750;color:var(--navy);margin-top:5px;line-height:1.1}
+.stat .foot{font-size:11px;color:var(--muted);margin-top:4px}
+.stat.g{border-left-color:var(--green)} .stat.a{border-left-color:var(--gold)} .stat.r{border-left-color:var(--red)} .stat.n{border-left-color:#8fa4c2}
+.table-wrap{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:10px;background:#fff}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
+th,td{padding:8px 10px;border-bottom:1px solid #e9eff7;text-align:left;white-space:nowrap}
+thead th{position:sticky;top:0;background:var(--blue);color:#fff;font-size:11px;text-transform:uppercase;letter-spacing:.4px;z-index:2;font-weight:700;border-bottom:0}
+tbody tr:nth-child(even){background:#f8fbff}
+tbody tr:hover{background:#eef5ff}
+td.c,th.c{text-align:center}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700}
+.b-H{background:var(--greenbg);color:var(--green)} .b-I{background:var(--amberbg);color:var(--amber)}
+.b-S{background:#e7efff;color:#2a5ca8} .b-TK{background:var(--redbg);color:var(--red)} .b-empty{background:var(--greybg);color:#8997a9}
+.table-wrap select,.table-wrap input[type=number],.table-wrap input[type=text]{padding:5px 7px;font-size:12px;border-radius:6px}
+.mini-sel{width:82px}
+.dues-in{width:100px;text-align:right}
+.ket-in{width:130px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.toolbar input[type=search]{min-width:220px;flex:1;max-width:330px}
+.toolbar .spacer{flex:1}
+.hint{font-size:11.5px;color:var(--muted)}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.field label{display:block;font-size:11.5px;font-weight:700;color:var(--navy);margin-bottom:5px;text-transform:uppercase;letter-spacing:.3px}
+.field input,.field select,.field textarea{width:100%}
+.field .small{font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0}
+.divider{height:1px;background:var(--line);margin:18px 0}
+.sig-wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+canvas.sig{width:320px;height:100px;border:1px dashed #9db0cb;border-radius:9px;background:#fff;touch-action:none;cursor:crosshair;max-width:100%}
+.sig-side{font-size:12px;color:var(--muted);max-width:260px}
+.sig-side .btn{margin-top:8px}
+.info-strip{background:#eaf2ff;border:1px solid #cfe0f8;border-radius:10px;padding:11px 14px;font-size:12.5px;color:#204a80;margin-bottom:16px}
+.info-strip b{color:var(--navy)}
+.matrix td,.matrix th{padding:5px 4px;text-align:center;font-size:11px}
+.matrix td:first-child,.matrix td:nth-child(2){text-align:left;position:sticky;background:#fff;z-index:1}
+.matrix td:first-child{left:0}.matrix td:nth-child(2){left:44px}
+.matrix tbody tr:nth-child(even) td:first-child,.matrix tbody tr:nth-child(even) td:nth-child(2){background:#f8fbff}
+.matrix th:first-child,.matrix th:nth-child(2){position:sticky;left:0;z-index:3}
+.mcell{display:inline-block;min-width:20px;padding:1px 4px;border-radius:4px;font-weight:700}
+.modal-back{display:none;position:fixed;inset:0;background:rgba(10,25,48,.55);z-index:20;align-items:center;justify-content:center;padding:18px}
+.modal-back.show{display:flex}
+.modal{background:#fff;border-radius:14px;width:min(560px,100%);max-height:90vh;overflow:auto;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h3{margin:0 0 4px;color:var(--navy);font-size:17px}
+.modal .sub{color:var(--muted);font-size:12px;margin:0 0 16px}
+.modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--navy);color:#fff;padding:12px 18px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:13px;z-index:50;opacity:0;transform:translateY(12px);transition:.25s;pointer-events:none;max-width:330px}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.err{background:#a52727}
+.setting-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:12px 0;border-bottom:1px solid var(--line)}
+.setting-row:last-child{border-bottom:0}
+.setting-row .field{flex:1;min-width:190px}
+.setting-row .desc{flex:2;min-width:220px;font-size:12px;color:var(--muted)}
+.link-box{display:inline-flex;align-items:center;gap:8px;background:#f2f7ff;border:1px solid #d5e5fa;border-radius:8px;padding:8px 11px;font-size:12px;word-break:break-all;color:var(--blue)}
+.pill-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pill{background:var(--greybg);border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-size:11.5px;color:var(--navy)}
+.doc-header{display:none}
+.empty-state{text-align:center;padding:34px 14px;color:var(--muted);font-size:13px}
+@media (max-width:860px){
+  .app{flex-direction:column}
+  .sidebar{width:100%;height:auto;position:relative;flex:none;padding:12px;display:flex;flex-direction:row;overflow-x:auto;gap:6px;align-items:center}
+  .brand{border:0;margin:0;padding:0 12px 0 2px;min-width:150px}
+  .brand span{display:none}
+  .nav-btn{width:auto;white-space:nowrap;padding:9px 11px}
+  .nav-btn .ic{display:none}
+  .side-foot{display:none}
+  .main{padding:16px 13px 40px}
+  .page-title h1{font-size:18px}
+}
+@media print{
+  body{background:#fff;font-size:10px}
+  .sidebar,.topbar .period-box,.btn-row,.no-print,.toast,.modal-back{display:none!important}
+  .main{padding:0}
+  .card{box-shadow:none;border:0;padding:0;margin:0 0 10px}
+  .view{display:none!important}
+  .view.active{display:block!important}
+  .table-wrap{max-height:none;overflow:visible;border:0}
+  .doc-header{display:block;text-align:center;border-bottom:2px solid #12305a;padding-bottom:8px;margin-bottom:12px}
+  .doc-header h1{font-size:16px;margin:0;color:#12305a}
+  .doc-header p{margin:3px 0 0;font-size:10px}
+  thead th{background:#12305a!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .mcell,.badge,.stat{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .stats{gap:6px}
+  .stat{padding:7px}
+  .stat .val{font-size:17px}
+  th,td{padding:3px 5px;border-bottom:1px solid #ddd}
+  @page{size:A4 landscape;margin:10mm}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 2 36 7v12c0 10-7 16-16 19C11 35 4 29 4 19V7L20 2Z" fill="#D4AF37"/><path d="M20 5 33 9v10c0 8.3-5.6 13.5-13 16.2C12.6 32.5 7 27.3 7 19V9L20 5Z" fill="#12305A"/><path d="m20 11 2.3 4.8 5.2.7-3.8 3.7.9 5.3-4.6-2.5-4.6 2.5.9-5.3-3.8-3.7 5.2-.7L20 11Z" fill="#F4D77B"/></svg>
+      <div><b>BAYANGKARI</b><span>POLSEK BOLTIME</span></div>
+    </div>
+    <button class="nav-btn active" data-view="beranda"><span class="ic">▦</span> Rekap & Absensi</button>
+    <button class="nav-btn" data-view="isi"><span class="ic">✎</span> Isi Data Diri & Absen</button>
+    <button class="nav-btn" data-view="anggota"><span class="ic">☰</span> Data 148 Anggota</button>
+    <button class="nav-btn" data-view="tahunan"><span class="ic">▤</span> Rekap 12 Bulan</button>
+    <button class="nav-btn" data-view="undian"><span class="ic">★</span> Iuran & Undian</button>
+    <button class="nav-btn" data-view="backup"><span class="ic">⤓</span> Backup & Pengaturan</button>
+    <div class="side-foot"><b>Arisan bulanan</b><br>Setiap tanggal 20<br>148 anggota terdaftar<br><span id="saveInfo">Data tersimpan lokal</span></div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="page-title">
+        <h1 id="viewTitle">Rekap & Absensi Arisan</h1>
+        <p id="viewSub">Bayangkari Polsek Boltime • pertemuan setiap tanggal 20</p>
+      </div>
+      <div class="period-box no-print">
+        <label for="selBulan">Periode</label>
+        <select id="selBulan"></select>
+        <select id="selTahun"></select>
+        <span class="hint" id="tglPertemuan"></span>
+      </div>
+    </div>
+
+    <div class="doc-header">
+      <h1>ABSENSI ARISAN ANGGOTA BAYANGKARI POLSEK BOLTIME</h1>
+      <p id="printSub"></p>
+    </div>
+
+    <!-- ==================== BERANDA / REKAP ==================== -->
+    <section class="view active" id="v-beranda">
+      <div class="stats" id="statCards"></div>
+      <div class="info-strip" id="ringkasanStrip"></div>
+      <div class="card">
+        <h2>Daftar Kehadiran <span id="judulPeriode"></span></h2>
+        <p class="sub">Perubahan langsung tersimpan. Kode: <b>H</b> Hadir · <b>I</b> Izin · <b>S</b> Sakit · <b>TK</b> Tanpa Keterangan · <b>–</b> Belum diisi.</p>
+        <div class="btn-row no-print">
+          <button class="btn primary" id="btnSemuaHadir">✓ Tandai semua terdaftar Hadir</button>
+          <button class="btn" id="btnKosongkan">Kosongkan absen periode ini</button>
+          <button class="btn" onclick="window.print()">🖨 Cetak / Simpan PDF</button>
+        </div>
+        <div class="toolbar no-print">
+          <input type="search" id="cariAbsen" placeholder="Cari nama / nomor anggota…">
+          <select id="filterAbsen"><option value="semua">Semua anggota</option><option value="sudah">Sudah absen</option><option value="belum">Belum absen</option><option value="H">Hadir</option><option value="I">Izin</option><option value="S">Sakit</option><option value="TK">Tanpa keterangan</option></select>
+          <span class="spacer"></span><span class="hint" id="jumlahTampil"></span>
+        </div>
+        <div class="table-wrap" id="tabelAbsenWrap"></div>
+      </div>
+    </section>
+
+    <!-- ==================== ISI MANDIRI ==================== -->
+    <section class="view" id="v-isi">
+      <div class="info-strip no-print">Form ini untuk <b>diisi sendiri oleh anggota</b>: pilih nomor anggota, lengkapi data diri, isi kehadiran & iuran, lalu bubuhkan tanda tangan. Tekan <b>Simpan</b>.</div>
+      <div class="card">
+        <h2>Formulir Data Diri & Kehadiran Anggota</h2>
+        <p class="sub">Periode: <b id="formPeriode"></b> • Pertemuan tanggal <b id="formTanggal"></b></p>
+        <div class="form-grid">
+          <div class="field"><label for="fNo">Nomor Anggota (1–148)</label><select id="fNo"></select></div>
+          <div class="field"><label for="fCari">Cari nama anggota <span class="small">(opsional)</span></label><input list="daftarNama" id="fCari" placeholder="Ketik nama untuk mencari nomor…"><datalist id="daftarNama"></datalist></div>
+          <div class="field"><label for="fNama">Nama Lengkap *</label><input id="fNama" placeholder="Nama lengkap anggota" autocomplete="name"></div>
+          <div class="field"><label for="fPangkat">Pangkat / Golongan</label><input id="fPangkat" placeholder="Contoh: Bripka / III-a"></div>
+          <div class="field"><label for="fNrp">NRP / NIP</label><input id="fNrp" placeholder="Nomor induk"></div>
+          <div class="field"><label for="fJabatan">Jabatan / Unit</label><input id="fJabatan" placeholder="Contoh: Bendahara / Polsek Boltime"></div>
+          <div class="field"><label for="fHp">No. HP / WhatsApp</label><input id="fHp" placeholder="08xxxxxxxxxx" inputmode="tel"></div>
+          <div class="field"><label for="fAlamat">Alamat</label><input id="fAlamat" placeholder="Alamat lengkap"></div>
+        </div>
+        <div class="divider"></div>
+        <div class="form-grid">
+          <div class="field"><label for="fStatus">Status Kehadiran</label><select id="fStatus"><option value="H">Hadir</option><option value="I">Izin</option><option value="S">Sakit</option><option value="TK">Tanpa Keterangan</option><option value="">Belum ditentukan</option></select></div>
+          <div class="field"><label for="fIuran">Iuran (Rp)</label><input id="fIuran" type="number" min="0" step="1000" inputmode="numeric"></div>
+          <div class="field"><label for="fLunas">Pembayaran Iuran</label><select id="fLunas"><option value="Y">Lunas</option><option value="T">Belum / cicil</option></select></div>
+          <div class="field"><label for="fKet">Keterangan</label><input id="fKet" placeholder="Opsional"></div>
+        </div>
+        <div class="divider"></div>
+        <h2 style="margin-bottom:8px">Tanda Tangan</h2>
+        <p class="sub">Bubuhkan tanda tangan dengan jari (HP) atau mouse (komputer).</p>
+        <div class="sig-wrap">
+          <canvas class="sig" id="sigCanvas" width="640" height="200"></canvas>
+          <div class="sig-side">Tanda tangan tersimpan bersama data absensi periode ini.<br><button class="btn sm" id="btnHapusSig" type="button">Hapus tanda tangan</button><div id="sigStatus" class="hint" style="margin-top:8px">Belum ada tanda tangan.</div></div>
+        </div>
+        <div class="btn-row no-print" style="margin-top:18px;margin-bottom:0">
+          <button class="btn primary" id="btnSimpanForm">💾 Simpan Data & Absensi</button>
+          <button class="btn" id="btnBerikutnya">Anggota berikutnya →</button>
+          <button class="btn" id="btnMuatForm">Muat ulang data</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DATA ANGGOTA ==================== -->
+    <section class="view" id="v-anggota">
+      <div class="card">
+        <h2>Data Diri 148 Anggota</h2>
+        <p class="sub">Klik <b>Ubah</b> untuk mengisi/memperbaiki data anggota. <span id="progresAnggota"></span></p>
+        <div class="btn-row no-print">
+          <button class="btn primary" id="btnTambahCepat">+ Isi data cepat</button>
+          <button class="btn" id="btnExportAnggota">⤓ Ekspor CSV Data Anggota</button>
+          <button class="btn" id="btnImportAnggota">⤒ Impor CSV Data Anggota</button>
+          <input type="file" id="fileAnggota" accept=".csv,text/csv" hidden>
+          <button class="btn" onclick="window.print()">🖨 Cetak</button>
+        </div>
+        <div class="toolbar no-print">
+          <input type="search" id="cariAnggota" placeholder="Cari nama / NRP / HP…">
+          <select id="filterAnggota"><option value="semua">Semua (148)</option><option value="terisi">Sudah terisi</option><option value="kosong">Belum terisi</option></select>
+          <span class="spacer"></span><span class="hint" id="jumlahAnggota"></span>
+        </div>
+        <div class="table-wrap" id="tabelAnggotaWrap"></div>
+      </div>
+    </section>
+
+    <!-- ==================== REKAP TAHUNAN ==================== -->
+    <section class="view" id="v-tahunan">
+      <div class="info-strip no-print">Matriks kehadiran <b>148 anggota × 12 pertemuan (tanggal 20)</b> untuk tahun <b id="tahunMatrix"></b>.</div>
+      <div class="card">
+        <h2>Rekap Kehadiran Tahun <span id="tahunMatrix2"></span></h2>
+        <p class="sub">H = Hadir · I = Izin · S = Sakit · TK = Tanpa Keterangan · · = belum diisi.</p>
+        <div class="btn-row no-print">
+          <button class="btn" id="btnExportTahunan">⤓ Ekspor CSV Rekap Tahunan</button>
+          <button class="btn" onclick="window.print()">🖨 Cetak / Simpan PDF</button>
+        </div>
+        <div class="table-wrap" style="max-height:72vh" id="matrixWrap"></div>
+      </div>
+    </section>
+
+    <!-- ==================== IURAN & UNDIAN ==================== -->
+    <section class="view" id="v-undian">
+      <div class="card">
+        <h2>Iuran & Penerima Arisan Tahun <span id="tahunUndian"></span></h2>
+        <p class="sub">Total iuran dihitung otomatis dari anggota dengan pembayaran <b>Lunas</b> pada periode tersebut. Penerima undian bisa dipilih manual atau diacak dari anggota yang belum pernah menerima.</p>
+        <div class="btn-row no-print">
+          <button class="btn gold" id="btnAcakSemua">🎲 Acak penerima untuk 12 bulan</button>
+          <button class="btn" id="btnExportUndian">⤓ Ekspor CSV</button>
+          <button class="btn" onclick="window.print()">🖨 Cetak</button>
+        </div>
+        <div class="table-wrap" id="tabelUndianWrap"></div>
+        <div style="margin-top:14px" class="no-print">
+          <b style="font-size:12.5px;color:var(--navy)">Anggota yang belum pernah menerima arisan:</b>
+          <div class="pill-list" id="belumTerima"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BACKUP ==================== -->
+    <section class="view" id="v-backup">
+      <div class="card">
+        <h2>Google Sheet Backup</h2>
+        <p class="sub">Template Sheet dengan 7 tab sudah dibuat di Google Drive akun Anda. Gunakan tombol di bawah untuk membukanya.</p>
+        <div class="link-box" id="sheetLinkBox"></div>
+        <div class="btn-row no-print" style="margin-top:12px;margin-bottom:0">
+          <a class="btn primary" id="btnBukaSheet" href="#" target="_blank" rel="noopener">↗ Buka Google Sheet Backup</a>
+          <button class="btn" id="btnExportSheetCSV">⤓ CSV siap impor ke Sheet (periode ini)</button>
+          <button class="btn" id="btnSalinCSV">⧉ Salin CSV periode ini</button>
+        </div>
+        <p class="hint" style="margin-top:10px">Cara sinkron: ekspor/salin CSV dari aplikasi → buka Sheet → tab <b>ABSENSI MANDIRI</b> → File › Impor / tempel data. Atau impor file CSV hasil ekspor lewat menu File › Impor.</p>
+      </div>
+      <div class="card">
+        <h2>Cadangan & Pemulihan Data</h2>
+        <p class="sub">Data aplikasi tersimpan di browser perangkat ini. Simpan berkas <b>.json</b> secara berkala sebagai cadangan penuh (termasuk absensi semua bulan & tanda tangan).</p>
+        <div class="btn-row no-print">
+          <button class="btn primary" id="btnBackupJSON">⤓ Unduh backup lengkap (.json)</button>
+          <button class="btn" id="btnPulihJSON">⤒ Pulihkan dari .json</button>
+          <input type="file" id="fileJSON" accept=".json,application/json" hidden>
+          <button class="btn" id="btnExportSemuaCSV">⤓ Ekspor semua absensi (.csv)</button>
+          <button class="btn danger" id="btnReset">Reset semua data</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Pengaturan</h2>
+        <div class="setting-row">
+          <div class="field"><label for="setNama">Nama kelompok</label><input id="setNama"></div>
+          <div class="desc">Ditampilkan pada judul dan lembar cetak.</div>
+        </div>
+        <div class="setting-row">
+          <div class="field"><label for="setDues">Nominal iuran default (Rp)</label><input id="setDues" type="number" min="0" step="1000"></div>
+          <div class="desc">Nilai awal kolom iuran saat anggota mengisi absen. Masih bisa diubah per anggota.</div>
+        </div>
+        <div class="setting-row">
+          <div class="field"><label for="setSheet">URL Google Sheet backup</label><input id="setSheet"></div>
+          <div class="desc">Alamat Sheet cadangan; bisa diganti bila Sheet dipindah.</div>
+        </div>
+        <div class="btn-row no-print" style="margin:14px 0 0"><button class="btn primary" id="btnSimpanSet">💾 Simpan Pengaturan</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-back" id="modalBack">
+  <div class="modal">
+    <h3 id="modalTitle">Ubah Data Anggota</h3>
+    <p class="sub" id="modalSub"></p>
+    <div class="form-grid" id="modalFields"></div>
+    <div class="modal-foot">
+      <button class="btn" id="btnBatalModal">Batal</button>
+      <button class="btn primary" id="btnSimpanModal">Simpan</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   ABSENSI ARISAN BAYANGKARI POLSEK BOLTIME
+   148 anggota • pertemuan tiap tanggal 20 • data lokal + ekspor Sheet
+   ===================================================================== */
+const SHEET_URL = "https://docs.google.com/spreadsheets/d/1yCMztSBMIVi5YLUvlSFL_zoFsrD0hoC97iH-YRmVCtg/edit?usp=drivesdk";
+const KEY = "bayangkari_boltime_absensi_v1";
+const BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const SINGKAT = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+const STATUS = {H:"Hadir",I:"Izin",S:"Sakit",TK:"Tanpa Keterangan"};
+const JUMLAH = 148;
+
+const blankMembers = () => Array.from({length:JUMLAH},(_,i)=>({no:i+1,nama:"",pangkat:"",nrp:"",jabatan:"",hp:"",alamat:"",ket:""}));
+function nextPeriod(){const d=new Date();let m=d.getMonth()+1,y=d.getFullYear();if(d.getDate()>20){m++;if(m>12){m=1;y++;}}return y+"-"+String(m).padStart(2,"0");}
+function defaultDB(){return {meta:{nama:"Bayangkari Polsek Boltime",dues:100000,sheet:SHEET_URL,period:nextPeriod()},members:blankMembers(),attendance:{},draws:{},updatedAt:""};}
+let DB = load();
+function load(){
+  try{const raw=localStorage.getItem(KEY);if(!raw)return defaultDB();
+    const d=JSON.parse(raw);const base=defaultDB();
+    d.meta=Object.assign(base.meta,d.meta||{});
+    if(!Array.isArray(d.members)||d.members.length!==JUMLAH){
+      const m=blankMembers();(d.members||[]).forEach(x=>{if(x&&x.no>=1&&x.no<=JUMLAH)m[x.no-1]=Object.assign(m[x.no-1],x);});d.members=m;
+    }
+    d.attendance=d.attendance||{};d.draws=d.draws||{};
+    return d;
+  }catch(e){return defaultDB();}
+}
+function save(){DB.updatedAt=new Date().toISOString();const el=document.getElementById("saveInfo");try{localStorage.setItem(KEY,JSON.stringify(DB));if(el)el.textContent="Tersimpan "+new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});}catch(e){if(el)el.textContent="Data hanya di memori sesi ini";}}
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rp = n => "Rp " + Number(n||0).toLocaleString("id-ID");
+const pad = n => String(n).padStart(2,"0");
+const keyOf = (y,m) => y+"-"+pad(m);
+const cur = () => DB.meta.period.split("-");
+const curY = () => Number(cur()[0]);
+const curM = () => Number(cur()[1]);
+const attOf = k => DB.attendance[k] || (DB.attendance[k]={});
+const member = no => DB.members[Number(no)-1] || {no:Number(no),nama:""};
+function toast(msg,type){const t=$("#toast");t.textContent=msg;t.className="toast show"+(type?" "+type:"");clearTimeout(t._t);t._t=setTimeout(()=>t.className="toast",2600);}
+
+/* ------------------------------------------------------- period selector */
+function initPeriod(){
+  const sb=$("#selBulan"), st=$("#selTahun");
+  sb.innerHTML=BULAN.map((b,i)=>`<option value="${i+1}">${b}</option>`).join("");
+  const y=new Date().getFullYear();
+  let years=[];for(let i=y-2;i<=y+4;i++)years.push(i);
+  const existing=Object.keys(DB.attendance).concat(Object.keys(DB.draws)).map(k=>Number(k.split("-")[0]));
+  existing.forEach(v=>{if(!years.includes(v))years.push(v);});years.sort((a,b)=>a-b);
+  st.innerHTML=years.map(v=>`<option value="${v}">${v}</option>`).join("");
+  const [yy,mm]=cur();sb.value=Number(mm);st.value=Number(yy);
+  sb.onchange=st.onchange=()=>{DB.meta.period=keyOf(Number(st.value),Number(sb.value));save();renderAll();};
+}
+function updatePeriodLabels(){
+  const y=curY(),m=curM(),label=`${BULAN[m-1]} ${y}`;
+  $("#tglPertemuan").textContent=`📅 20 ${SINGKAT[m-1]} ${y}`;
+  $("#judulPeriode").textContent="— "+label;
+  $("#formPeriode").textContent=label;
+  $("#formTanggal").textContent=`20 ${BULAN[m-1]} ${y}`;
+  $("#tahunMatrix").textContent=y;$("#tahunMatrix2").textContent=y;$("#tahunUndian").textContent=y;
+  $("#printSub").textContent=`Periode ${label} • Pertemuan tanggal 20 • ${JUMLAH} anggota terdaftar`;
+}
+
+/* ------------------------------------------------------------- navigation */
+const TITLES={beranda:["Rekap & Absensi Arisan","Ringkasan kehadiran, iuran, dan daftar absen 148 anggota"],isi:["Isi Data Diri & Absen","Formulir mandiri untuk anggota, lengkap dengan tanda tangan digital"],anggota:["Data 148 Anggota","Kelola data diri seluruh anggota Bayangkari"],tahunan:["Rekap 12 Bulan","Matriks kehadiran satu tahun penuh"],undian:["Iuran & Undian Arisan","Rekap iuran dan pencatatan penerima arisan tiap bulan"],backup:["Backup & Pengaturan","Google Sheet, cadangan data, dan pengaturan aplikasi"]};
+let activeView="beranda";
+function go(v){
+  activeView=v;
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===v));
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
+  $("#viewTitle").textContent=TITLES[v][0];$("#viewSub").textContent=TITLES[v][1];
+  window.scrollTo({top:0,behavior:"smooth"});
+  renderView(v);
+}
+document.querySelectorAll(".nav-btn").forEach(b=>b.onclick=()=>go(b.dataset.view));
+function renderAll(){initPeriodValues();updatePeriodLabels();renderView(activeView);}
+function initPeriodValues(){const [y,m]=cur();$("#selBulan").value=Number(m);$("#selTahun").value=Number(y);}
+
+/* --------------------------------------------------------------- helpers */
+const filled = () => DB.members.filter(m=>m.nama.trim());
+const statusBadge = s => s?`<span class="badge b-${s}">${s}</span>`:`<span class="badge b-empty">–</span>`;
+function csvCell(v){const s=String(v==null?"":v);return /[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+function download(name,content,mime){const bom=(mime&&mime.indexOf("csv")>=0)?"\ufeff":"";const b=new Blob([bom+content],{type:mime||"text/plain;charset=utf-8"});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);}
+function parseCSV(text){
+  text=text.replace(/^\ufeff/,"");const rows=[];let row=[],val="",q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){val+='"';i++;}else q=false;}else val+=c;}
+    else if(c==='"')q=true;
+    else if(c===","||c===";"){row.push(val);val="";}
+    else if(c==="\n"){row.push(val);rows.push(row);row=[];val="";}
+    else if(c!=="\r")val+=c;
+  }
+  if(val||row.length){row.push(val);rows.push(row);}
+  return rows.filter(r=>r.some(x=>String(x).trim()));
+}
+
+/* ---------------------------------------------------------- VIEW: beranda */
+function renderBeranda(){
+  const k=DB.meta.period,a=attOf(k),m=curM(),y=curY();
+  const list=DB.members.filter(x=>x.nama.trim());
+  const rec=Object.values(a);
+  const count=s=>rec.filter(r=>r.status===s).length;
+  const hadir=count("H"),izin=count("I"),sakit=count("S"),tk=count("TK"),belum=JUMLAH-hadir-izin-sakit-tk;
+  const dues=rec.filter(r=>r.paid==="Y").reduce((s,r)=>s+Number(r.dues||0),0);
+  const d=DB.draws[k];
+  $("#statCards").innerHTML=[
+    ["Anggota terdaftar",list.length,`dari ${JUMLAH} nomor anggota`,"n"],
+    ["Hadir",hadir,`${list.length?Math.round(hadir/list.length*100):0}% dari terdaftar`,"g"],
+    ["Izin / Sakit / TK",`${izin} / ${sakit} / ${tk}`,"Izin · Sakit · Tanpa ket.","a"],
+    ["Belum absen",belum,"termasuk nomor kosong","r"],
+    ["Iuran terkumpul",rp(dues),`${rec.filter(r=>r.paid==="Y").length} anggota lunas`,"g"]
+  ].map(([l,v,f,c])=>`<div class="stat ${c}"><div class="lab">${l}</div><div class="val">${v}</div><div class="foot">${f}</div></div>`).join("");
+  $("#ringkasanStrip").innerHTML=`<b>Pertemuan 20 ${BULAN[m-1]} ${y}</b> — Penerima arisan: <b>${d&&d.nama?esc(d.nama):"belum ditentukan"}</b> ${d&&d.no?`(no. ${d.no})`:""} • Total iuran: <b>${rp(dues)}</b>. <span class="no-print">Kelola penerima di menu Iuran & Undian.</span>`;
+  renderAbsenTable();
+}
+function renderAbsenTable(){
+  const k=DB.meta.period,a=attOf(k);
+  const q=($("#cariAbsen").value||"").toLowerCase(),f=$("#filterAbsen").value;
+  let rows=DB.members.filter(m=>{
+    const r=a[m.no]||{};
+    if(q && !(String(m.no).includes(q)||m.nama.toLowerCase().includes(q)||m.nrp.toLowerCase().includes(q)))return false;
+    if(f==="sudah"&&!r.status)return false;
+    if(f==="belum"&&r.status)return false;
+    if(["H","I","S","TK"].includes(f)&&r.status!==f)return false;
+    return true;
+  });
+  $("#jumlahTampil").textContent=`Menampilkan ${rows.length} dari ${JUMLAH} baris`;
+  let html=`<table><thead><tr><th style="width:52px">No</th><th style="min-width:190px">Nama Anggota</th><th>Status</th><th>Iuran (Rp)</th><th class="c">Lunas</th><th>Keterangan</th><th class="c">TTD</th><th class="c no-print">Aksi</th></tr></thead><tbody>`;
+  if(!rows.length)html+=`<tr><td colspan="8"><div class="empty-state">Tidak ada data yang cocok.</div></td></tr>`;
+  rows.forEach(m=>{
+    const r=a[m.no]||{};
+    html+=`<tr>
+      <td class="c"><b>${m.no}</b></td>
+      <td>${m.nama?esc(m.nama):'<span style="color:#9aa8ba;font-style:italic">— belum diisi —</span>'}</td>
+      <td><select class="mini-sel" data-no="${m.no}" data-field="status">
+        <option value="">–</option>${Object.keys(STATUS).map(s=>`<option value="${s}" ${r.status===s?"selected":""}>${s} · ${STATUS[s]}</option>`).join("")}</select></td>
+      <td><input class="dues-in" type="number" min="0" step="1000" data-no="${m.no}" data-field="dues" value="${r.dues!=null?r.dues:""}"></td>
+      <td class="c"><input type="checkbox" data-no="${m.no}" data-field="paid" ${r.paid==="Y"?"checked":""}></td>
+      <td><input class="ket-in" type="text" data-no="${m.no}" data-field="note" value="${esc(r.note||"")}" placeholder="—"></td>
+      <td class="c">${r.sign?'<span title="Ada tanda tangan" style="color:var(--green);font-weight:700">✓</span>':'<span style="color:#b7c2d2">–</span>'}</td>
+      <td class="c no-print"><button class="btn sm" data-edit="${m.no}">Isi Form</button></td>
+    </tr>`;
+  });
+  html+="</tbody></table>";
+  $("#tabelAbsenWrap").innerHTML=html;
+}
+$("#tabelAbsenWrap").addEventListener("change",e=>{
+  const t=e.target,no=t.dataset.no,field=t.dataset.field;if(!no||!field)return;
+  const k=DB.meta.period,a=attOf(k),r=a[no]||(a[no]={});
+  if(field==="paid")r.paid=t.checked?"Y":"T";
+  else if(field==="dues")r.dues=Number(t.value||0);
+  else r[field]=t.value;
+  if(field==="status"&&t.value&&!r.dues&&r.dues!==0)r.dues=Number(DB.meta.dues)||0;
+  r.time=new Date().toISOString();save();renderBeranda();
+});
+$("#tabelAbsenWrap").addEventListener("input",e=>{
+  const t=e.target;if(t.tagName==="INPUT"&&t.type==="text"){const a=attOf(DB.meta.period),r=a[t.dataset.no]||(a[t.dataset.no]={});r.note=t.value;save();}
+});
+$("#tabelAbsenWrap").addEventListener("click",e=>{const b=e.target.closest("[data-edit]");if(b){go("isi");$("#fNo").value=b.dataset.edit;muatForm();}});
+$("#cariAbsen").oninput=renderAbsenTable;
+$("#filterAbsen").onchange=renderAbsenTable;
+$("#btnSemuaHadir").onclick=()=>{if(!confirm("Tandai HADIR semua anggota yang sudah terdaftar namanya untuk periode ini?"))return;const a=attOf(DB.meta.period);DB.members.filter(m=>m.nama.trim()).forEach(m=>{const r=a[m.no]||(a[m.no]={});if(!r.status){r.status="H";r.dues=r.dues||Number(DB.meta.dues)||0;r.time=new Date().toISOString();}});save();renderBeranda();toast("Semua anggota terdaftar ditandai Hadir.");};
+$("#btnKosongkan").onclick=()=>{if(!confirm("Hapus SEMUA data absensi (status, iuran, tanda tangan) pada periode ini?"))return;delete DB.attendance[DB.meta.period];save();renderBeranda();toast("Absensi periode ini dikosongkan.");};
+
+/* ----------------------------------------------------------- VIEW: isi */
+function initFormSelect(){
+  $("#fNo").innerHTML=DB.members.map(m=>`<option value="${m.no}">${pad(m.no)} — ${m.nama?esc(m.nama):"(belum ada nama)"}</option>`).join("");
+  $("#daftarNama").innerHTML=DB.members.filter(m=>m.nama.trim()).map(m=>`<option value="${esc(m.nama)}">${pad(m.no)}</option>`).join("");
+}
+function muatForm(){
+  const no=Number($("#fNo").value||1),m=member(no),a=attOf(DB.meta.period)[no]||{};
+  $("#fNama").value=m.nama||"";$("#fPangkat").value=m.pangkat||"";$("#fNrp").value=m.nrp||"";
+  $("#fJabatan").value=m.jabatan||"";$("#fHp").value=m.hp||"";$("#fAlamat").value=m.alamat||"";
+  $("#fStatus").value=a.status||"H";$("#fIuran").value=a.dues!=null?a.dues:(Number(DB.meta.dues)||0);
+  $("#fLunas").value=a.paid||"Y";$("#fKet").value=a.note||"";
+  clearSig();if(a.sign){const img=new Image();img.onload=()=>{ctx.drawImage(img,0,0,canvas.width,canvas.height);$("#sigStatus").textContent="Tanda tangan tersimpan pada periode ini.";};img.src=a.sign;}
+}
+const canvas=$("#sigCanvas"),ctx=canvas.getContext("2d");
+ctx.lineWidth=2.6;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#12305a";
+let drawing=false,hasSig=false;
+function whiteBg(){ctx.save();ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}
+whiteBg();
+function sigPos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};}
+canvas.addEventListener("pointerdown",e=>{e.preventDefault();canvas.setPointerCapture(e.pointerId);drawing=true;const p=sigPos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+.1,p.y+.1);ctx.stroke();hasSig=true;$("#sigStatus").textContent="Tanda tangan siap disimpan.";});
+canvas.addEventListener("pointermove",e=>{if(!drawing)return;e.preventDefault();const p=sigPos(e);ctx.lineTo(p.x,p.y);ctx.stroke();});
+canvas.addEventListener("pointerup",()=>drawing=false);
+canvas.addEventListener("pointercancel",()=>drawing=false);
+function clearSig(){ctx.clearRect(0,0,canvas.width,canvas.height);whiteBg();hasSig=false;$("#sigStatus").textContent="Belum ada tanda tangan.";}
+$("#btnHapusSig").onclick=clearSig;
+$("#fNo").onchange=muatForm;
+$("#fCari").onchange=()=>{const v=$("#fCari").value.trim().toLowerCase();if(!v)return;const m=DB.members.find(x=>x.nama.trim().toLowerCase()===v||x.nama.toLowerCase().includes(v));if(m){$("#fNo").value=m.no;muatForm();toast("Data "+m.nama+" dimuat.");}else toast("Nama tidak ditemukan. Pilih nomor anggota secara manual.","err");};
+$("#btnMuatForm").onclick=()=>{initFormSelect();muatForm();toast("Form dimuat ulang.");};
+$("#btnSimpanForm").onclick=()=>{
+  const no=Number($("#fNo").value),nama=$("#fNama").value.trim();
+  if(!nama){toast("Nama lengkap wajib diisi.","err");$("#fNama").focus();return;}
+  Object.assign(member(no),{nama,pangkat:$("#fPangkat").value.trim(),nrp:$("#fNrp").value.trim(),jabatan:$("#fJabatan").value.trim(),hp:$("#fHp").value.trim(),alamat:$("#fAlamat").value.trim()});
+  const a=attOf(DB.meta.period);
+  a[no]={status:$("#fStatus").value,dues:Number($("#fIuran").value||0),paid:$("#fLunas").value,note:$("#fKet").value.trim(),sign:hasSig?canvas.toDataURL("image/jpeg",.6):(a[no]&&a[no].sign)||"",time:new Date().toISOString()};
+  save();initFormSelect();renderBeranda();toast(`Data anggota no. ${no} (${nama}) tersimpan ✔`);
+};
+$("#btnBerikutnya").onclick=()=>{let n=Number($("#fNo").value)+1;if(n>JUMLAH)n=1;$("#fNo").value=n;muatForm();$("#fNama").focus();};
+
+/* ------------------------------------------------------- VIEW: anggota */
+const A_FIELDS=[["nama","Nama Lengkap"],["pangkat","Pangkat / Gol."],["nrp","NRP / NIP"],["jabatan","Jabatan / Unit"],["hp","No. HP / WA"],["alamat","Alamat"],["ket","Keterangan"]];
+function renderAnggota(){
+  const q=($("#cariAnggota").value||"").toLowerCase(),f=$("#filterAnggota").value;
+  const rows=DB.members.filter(m=>{
+    if(f==="terisi"&&!m.nama.trim())return false;
+    if(f==="kosong"&&m.nama.trim())return false;
+    if(q&&!`${m.no} ${m.nama} ${m.nrp} ${m.hp} ${m.jabatan}`.toLowerCase().includes(q))return false;
+    return true;
+  });
+  $("#progresAnggota").textContent=`Sudah terisi ${filled().length} dari ${JUMLAH} anggota.`;
+  $("#jumlahAnggota").textContent=`Menampilkan ${rows.length} baris`;
+  let h=`<table><thead><tr><th>No</th><th style="min-width:190px">Nama Lengkap</th><th>Pangkat / Gol.</th><th>NRP / NIP</th><th>Jabatan / Unit</th><th>No. HP / WA</th><th style="min-width:190px">Alamat</th><th class="no-print">Aksi</th></tr></thead><tbody>`;
+  rows.forEach(m=>h+=`<tr><td class="c"><b>${m.no}</b></td><td>${m.nama?esc(m.nama):'<span style="color:#9aa8ba;font-style:italic">— belum diisi —</span>'}</td><td>${esc(m.pangkat)}</td><td>${esc(m.nrp)}</td><td>${esc(m.jabatan)}</td><td>${esc(m.hp)}</td><td>${esc(m.alamat)}</td><td class="no-print"><button class="btn sm" data-ubah="${m.no}">Ubah</button></td></tr>`);
+  h+="</tbody></table>";$("#tabelAnggotaWrap").innerHTML=h;
+}
+$("#cariAnggota").oninput=renderAnggota;$("#filterAnggota").onchange=renderAnggota;
+let modalNo=null;
+function openModal(no){
+  modalNo=no;const m=member(no);
+  $("#modalTitle").textContent="Ubah Data Anggota";$("#modalSub").textContent=`Nomor anggota ${no} dari ${JUMLAH}`;
+  $("#modalFields").innerHTML=A_FIELDS.map(([k,l])=>`<div class="field"><label for="m_${k}">${l}</label><input id="m_${k}" value="${esc(m[k]||"")}"></div>`).join("");
+  $("#modalBack").classList.add("show");
+}
+$("#btnBatalModal").onclick=()=>$("#modalBack").classList.remove("show");
+$("#modalBack").onclick=e=>{if(e.target===$("#modalBack"))$("#modalBack").classList.remove("show");};
+$("#btnSimpanModal").onclick=()=>{
+  if(!modalNo)return;const m=member(modalNo);const old=m.nama;
+  A_FIELDS.forEach(([k])=>m[k]=$("#m_"+k).value.trim());
+  Object.keys(DB.draws).forEach(k=>{if(DB.draws[k]&&Number(DB.draws[k].no)===modalNo)DB.draws[k].nama=m.nama;});
+  save();$("#modalBack").classList.remove("show");initFormSelect();renderAnggota();toast(`Data ${m.nama||old||"anggota "+modalNo} diperbarui.`);
+};
+$("#tabelAnggotaWrap").addEventListener("click",e=>{const b=e.target.closest("[data-ubah]");if(b)openModal(Number(b.dataset.ubah));});
+$("#btnTambahCepat").onclick=()=>{const n=DB.members.find(m=>!m.nama.trim());openModal(n?n.no:1);};
+$("#btnExportAnggota").onclick=()=>{
+  const head=["NO.","NAMA LENGKAP","PANGKAT / GOL.","NRP / NIP","JABATAN / UNIT","NO. HP / WA","ALAMAT","KETERANGAN"];
+  const rows=[head,...DB.members.map(m=>[m.no,m.nama,m.pangkat,m.nrp,m.jabatan,m.hp,m.alamat,m.ket])];
+  download("Data_Anggota_Bayangkari_Boltime_148.csv",rows.map(r=>r.map(csvCell).join(",")).join("\n"),"text/csv;charset=utf-8");toast("CSV data anggota diunduh.");
+};
+$("#btnImportAnggota").onclick=()=>$("#fileAnggota").click();
+$("#fileAnggota").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=()=>{
+    const rows=parseCSV(rd.result);if(!rows.length){toast("File kosong.","err");return;}
+    let start=0;if(/no/i.test(rows[0][0])&&rows[0].length>2)start=1;
+    let n=0;rows.slice(start).forEach(r=>{const no=Number(String(r[0]).replace(/\D/g,""));if(no<1||no>JUMLAH)return;const m=member(no);
+      ["nama","pangkat","nrp","jabatan","hp","alamat","ket"].forEach((k,i)=>{if(r[i+1]!==undefined&&String(r[i+1]).trim())m[k]=String(r[i+1]).trim();});n++;});
+    save();initFormSelect();renderAnggota();toast(`${n} baris data anggota diimpor.`);
+  };rd.readAsText(f);e.target.value="";
+};
+
+/* ------------------------------------------------------- VIEW: tahunan */
+function renderMatrix(){
+  const y=curY();
+  let h=`<table class="matrix"><thead><tr><th style="left:0">No</th><th style="left:44px;min-width:175px">Nama Anggota</th>${SINGKAT.map((b,i)=>`<th title="20 ${BULAN[i]} ${y}">${b}</th>`).join("")}<th>Hadir</th></tr></thead><tbody>`;
+  const tot=Array(12).fill(0);
+  DB.members.forEach(m=>{
+    let n=0;
+    h+=`<tr><td class="c">${m.no}</td><td>${m.nama?esc(m.nama):`<span style="color:#a8b4c5">Anggota ${m.no}</span>`}</td>`;
+    for(let i=1;i<=12;i++){const r=(DB.attendance[keyOf(y,i)]||{})[m.no]||{};const s=r.status;if(s==="H"){n++;tot[i-1]++;}
+      h+=`<td>${s?`<span class="mcell b-${s}">${s}</span>`:'<span style="color:#c8d2e0">·</span>'}</td>`;}
+    h+=`<td><b>${n}</b></td></tr>`;
+  });
+  h+=`<tr style="background:#eaf2ff;font-weight:700"><td colspan="2" style="position:static;text-align:left">JUMLAH HADIR / BULAN</td>${tot.map(v=>`<td>${v}</td>`).join("")}<td>${tot.reduce((a,b)=>a+b,0)}</td></tr>`;
+  h+="</tbody></table>";$("#matrixWrap").innerHTML=h;
+}
+$("#btnExportTahunan").onclick=()=>{
+  const y=curY(),head=["NO.","NAMA LENGKAP",...BULAN.map((b,i)=>`20/${pad(i+1)}/${y}`),"JML HADIR"];
+  const rows=[head,...DB.members.map(m=>{const st=[];for(let i=1;i<=12;i++)st.push(((DB.attendance[keyOf(y,i)]||{})[m.no]||{}).status||"");return[m.no,m.nama,...st,st.filter(s=>s==="H").length];})];
+  download(`Rekap_Tahunan_${y}_Bayangkari_Boltime.csv`,rows.map(r=>r.map(csvCell).join(",")).join("\n"),"text/csv;charset=utf-8");toast("CSV rekap tahunan diunduh.");
+};
+
+/* -------------------------------------------------------- VIEW: undian */
+function renderUndian(){
+  const y=curY();
+  let h=`<table><thead><tr><th>Bulan</th><th>Tgl Pertemuan</th><th class="c">Hadir</th><th>Total Iuran Lunas</th><th>Penerima Arisan</th><th>Keterangan</th><th class="c no-print">Aksi</th></tr></thead><tbody>`;
+  BULAN.forEach((b,i)=>{
+    const k=keyOf(y,i+1),a=DB.attendance[k]||{},d=DB.draws[k]||{};
+    const hadir=Object.values(a).filter(r=>r.status==="H").length;
+    const total=Object.values(a).filter(r=>r.paid==="Y").reduce((s,r)=>s+Number(r.dues||0),0);
+    const opts=`<option value="">— pilih penerima —</option>`+DB.members.filter(m=>m.nama.trim()).map(m=>`<option value="${m.no}" ${Number(d.no)===m.no?"selected":""}>${pad(m.no)} · ${esc(m.nama)}</option>`).join("");
+    h+=`<tr><td><b>${b}</b></td><td>20/${pad(i+1)}/${y}</td><td class="c">${hadir}</td><td>${rp(total)}</td>
+      <td><select data-draw="${k}" style="min-width:210px">${opts}</select></td>
+      <td><input type="text" data-drawnote="${k}" value="${esc(d.note||"")}" placeholder="—" style="width:160px"></td>
+      <td class="c no-print"><button class="btn sm" data-acak="${k}">🎲 Acak</button></td></tr>`;
+  });
+  h+="</tbody></table>";$("#tabelUndianWrap").innerHTML=h;
+  const used=new Set(Object.values(DB.draws).map(d=>Number(d.no)).filter(Boolean));
+  const belum=DB.members.filter(m=>m.nama.trim()&&!used.has(m.no));
+  $("#belumTerima").innerHTML=belum.length?belum.slice(0,60).map(m=>`<span class="pill">${m.no} · ${esc(m.nama)}</span>`).join("")+(belum.length>60?`<span class="pill">+${belum.length-60} lainnya</span>`:""):`<span class="hint">Belum ada data anggota terdaftar.</span>`;
+}
+$("#tabelUndianWrap").addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.draw!==undefined){const no=Number(t.value);if(!no)delete DB.draws[t.dataset.draw];else DB.draws[t.dataset.draw]=Object.assign({},DB.draws[t.dataset.draw],{no,nama:member(no).nama,time:new Date().toISOString()});save();renderUndian();}
+  else if(t.dataset.drawnote!==undefined){const k=t.dataset.drawnote;DB.draws[k]=Object.assign({},DB.draws[k],{note:t.value});save();}
+});
+$("#tabelUndianWrap").addEventListener("input",e=>{const t=e.target;if(t.dataset.drawnote!==undefined){const k=t.dataset.drawnote;DB.draws[k]=Object.assign({},DB.draws[k],{note:t.value});save();}});
+$("#tabelUndianWrap").addEventListener("click",e=>{const b=e.target.closest("[data-acak]");if(!b)return;const k=b.dataset.acak;
+  const used=new Set(Object.entries(DB.draws).filter(([kk])=>kk!==k).map(([,d])=>Number(d.no)).filter(Boolean));
+  let pool=DB.members.filter(m=>m.nama.trim()&&!used.has(m.no));
+  if(!pool.length)pool=DB.members.filter(m=>m.nama.trim());
+  if(!pool.length){toast("Isi data anggota terlebih dahulu.","err");return;}
+  const pick=pool[Math.floor(Math.random()*pool.length)];
+  DB.draws[k]={no:pick.no,nama:pick.nama,note:(DB.draws[k]&&DB.draws[k].note)||"",time:new Date().toISOString()};save();renderUndian();toast("Penerima terpilih: "+pick.nama);
+});
+$("#btnAcakSemua").onclick=()=>{
+  const y=curY();if(!confirm(`Acak penerima arisan untuk 12 bulan tahun ${y}? Penerima yang sudah ditentukan akan diganti.`))return;
+  let pool=DB.members.filter(m=>m.nama.trim()).map(m=>m.no);
+  if(!pool.length){toast("Isi data anggota terlebih dahulu.","err");return;}
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+  for(let i=1;i<=12;i++){const no=pool[(i-1)%pool.length];DB.draws[keyOf(y,i)]={no,nama:member(no).nama,note:(DB.draws[keyOf(y,i)]&&DB.draws[keyOf(y,i)].note)||"",time:new Date().toISOString()};}
+  save();renderUndian();toast("12 penerima arisan berhasil diacak.");
+};
+$("#btnExportUndian").onclick=()=>{
+  const y=curY(),head=["TAHUN","BULAN","TGL PERTEMUAN","JML HADIR","TOTAL IURAN LUNAS","PENERIMA ARISAN","NO. ANGGOTA","KETERANGAN"];
+  const rows=[head];BULAN.forEach((b,i)=>{const k=keyOf(y,i+1),a=DB.attendance[k]||{},d=DB.draws[k]||{};
+    rows.push([y,b,`20/${pad(i+1)}/${y}`,Object.values(a).filter(r=>r.status==="H").length,Object.values(a).filter(r=>r.paid==="Y").reduce((s,r)=>s+Number(r.dues||0),0),d.nama||"",d.no||"",d.note||""]);});
+  download(`Iuran_Undian_${y}_Bayangkari_Boltime.csv`,rows.map(r=>r.map(csvCell).join(",")).join("\n"),"text/csv;charset=utf-8");toast("CSV iuran & undian diunduh.");
+};
+
+/* -------------------------------------------------------- VIEW: backup */
+function periodeCSV(){
+  const k=DB.meta.period,[y,m]=cur(),a=DB.attendance[k]||{},d=DB.draws[k]||{};
+  const head=["NO.","TANGGAL ISI","NAMA LENGKAP","PANGKAT / GOL.","NRP / NIP","JABATAN / UNIT","NO. HP / WA","ALAMAT","BULAN / TAHUN","STATUS","IURAN (Rp)","LUNAS (Y/T)","TANDA TANGAN","KETERANGAN"];
+  const rows=[head,...DB.members.filter(mm=>mm.nama.trim()||a[mm.no]).map(mm=>{const r=a[mm.no]||{};
+    return[mm.no,r.time?new Date(r.time).toLocaleString("id-ID"):"",mm.nama,mm.pangkat,mm.nrp,mm.jabatan,mm.hp,mm.alamat,`${BULAN[m-1]} ${y}`,r.status||"",r.dues||0,r.paid||"",r.sign?"Ada (lihat aplikasi web)":"",r.note||""];}),
+    [],["PENERIMA ARISAN",d.nama||"","NO. ANGGOTA",d.no||"","CATATAN",d.note||""]];
+  return rows.map(r=>r.map(csvCell).join(",")).join("\n");
+}
+function renderBackup(){
+  $("#sheetLinkBox").innerHTML=`<span>📄</span><span>${esc(DB.meta.sheet||SHEET_URL)}</span>`;
+  $("#btnBukaSheet").href=DB.meta.sheet||SHEET_URL;
+  $("#setNama").value=DB.meta.nama;$("#setDues").value=DB.meta.dues;$("#setSheet").value=DB.meta.sheet||"";
+}
+$("#btnExportSheetCSV").onclick=()=>{download(`Absensi_${DB.meta.period}_Bayangkari_Boltime.csv`,periodeCSV(),"text/csv;charset=utf-8");toast("CSV siap impor ke Google Sheet diunduh.");};
+$("#btnSalinCSV").onclick=async()=>{const t=periodeCSV();try{await navigator.clipboard.writeText(t);toast("CSV disalin. Tempel di tab ABSENSI MANDIRI pada Google Sheet.");}catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("CSV disalin.");}catch(_){toast("Gagal menyalin. Gunakan tombol Ekspor CSV.","err");}ta.remove();}};
+$("#btnBackupJSON").onclick=()=>{download(`Backup_Absensi_Bayangkari_Boltime_${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(DB,null,2),"application/json");toast("Backup lengkap diunduh.");};
+$("#btnPulihJSON").onclick=()=>$("#fileJSON").click();
+$("#fileJSON").onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d.meta||!Array.isArray(d.members))throw new Error("format");localStorage.setItem(KEY,JSON.stringify(d));DB=load();initPeriod();renderAll();toast("Data berhasil dipulihkan.");}catch(err){toast("File backup tidak valid.","err");}};rd.readAsText(f);e.target.value="";};
+$("#btnExportSemuaCSV").onclick=()=>{
+  const head=["TAHUN","BULAN","NO. ANGGOTA","NAMA LENGKAP","STATUS","IURAN (Rp)","LUNAS","TANDA TANGAN","KETERANGAN","WAKTU ISI"];
+  const rows=[head];Object.keys(DB.attendance).sort().forEach(k=>{const [y,m]=k.split("-");Object.entries(DB.attendance[k]).forEach(([no,r])=>rows.push([y,BULAN[Number(m)-1],no,member(no).nama,r.status||"",r.dues||0,r.paid||"",r.sign?"Ada":"",r.note||"",r.time||""]));});
+  download(`Semua_Absensi_Bayangkari_Boltime.csv`,rows.map(r=>r.map(csvCell).join(",")).join("\n"),"text/csv;charset=utf-8");toast("Semua data absensi diunduh.");
+};
+$("#btnReset").onclick=()=>{if(!confirm("PERHATIAN: seluruh data anggota, absensi, iuran, dan undian akan dihapus dari perangkat ini. Yakin?\n\nDisarankan unduh backup JSON terlebih dahulu."))return;if(!confirm("Ulangi konfirmasi: hapus semua data?"))return;localStorage.removeItem(KEY);DB=defaultDB();save();initPeriod();renderAll();toast("Semua data direset.");};
+$("#btnSimpanSet").onclick=()=>{DB.meta.nama=$("#setNama").value.trim()||"Bayangkari Polsek Boltime";DB.meta.dues=Number($("#setDues").value)||0;DB.meta.sheet=$("#setSheet").value.trim()||SHEET_URL;save();renderBackup();document.querySelector(".brand span").textContent=DB.meta.nama;toast("Pengaturan tersimpan.");};
+
+/* -------------------------------------------------------------- bootstrap */
+function renderView(v){
+  if(v==="beranda")renderBeranda();
+  else if(v==="isi"){initFormSelect();muatForm();}
+  else if(v==="anggota")renderAnggota();
+  else if(v==="tahunan")renderMatrix();
+  else if(v==="undian")renderUndian();
+  else if(v==="backup")renderBackup();
+}
+initPeriod();
+initFormSelect();
+document.querySelector(".brand span").textContent=(DB.meta.nama||"Bayangkari Polsek Boltime");
+$("#selBulan").value=curM();$("#selTahun").value=curY();
+updatePeriodLabels();
+renderBeranda();
+</script>
+</body>
+</html>

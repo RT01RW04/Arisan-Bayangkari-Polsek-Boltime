@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arisan Bayangkari — Anggota</title>
+<meta name="description" content="Aplikasi absensi arisan khusus anggota Bayangkari Polsek Boltime. Isi data diri, absen tiap tanggal 20, pantau iuran & undian.">
+<meta name="theme-color" content="#12305a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Arisan Anggota">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  :root, [data-platform="android"], [data-platform="other"] { --accent: #12305a; }
+  [data-platform="ios"] { --accent: #007aff; }
+  [data-platform="android"] #authScreen, [data-platform="other"] #authScreen { background: linear-gradient(165deg, #12305a, #1b4c8a 60%, #2f6bb5); }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="authScreen">
+  <div class="auth-card">
+    <img class="auth-logo" src="icons/icon-192.png" alt="Logo">
+    <h2>Arisan Bayangkari</h2>
+    <p class="sub">Polsek Boltime · Khusus Anggota<br>Pertemuan setiap tanggal 20</p>
+    <div class="field">
+      <label for="loginNo">Nomor Anggota</label>
+      <input id="loginNo" inputmode="numeric" autocomplete="username" placeholder="Contoh: 12">
+    </div>
+    <div class="field">
+      <label for="loginPin">PIN</label>
+      <input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••">
+      <p class="hint">PIN bawaan: <b>1234</b> (ganti di menu Profil setelah masuk). Lupa PIN? Hubungi pengelola.</p>
+    </div>
+    <button class="btn" id="btnLogin">Masuk</button>
+    <div class="server-box" id="serverBox">
+      <div class="divider"></div>
+      <div class="field">
+        <label for="serverUrl">URL Server (Web App Apps Script)</label>
+        <input id="serverUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+        <p class="hint">Kosongkan untuk mode lokal (data tersimpan di HP ini saja).</p>
+      </div>
+      <button class="btn secondary small" id="btnSimpanServer" style="width:100%">Simpan URL Server</button>
+    </div>
+  </div>
+  <div class="auth-foot">
+    <div id="modeInfo">Mode: lokal</div>
+    <button id="btnToggleServer">⚙ Pengaturan server</button>
+  </div>
+</div>
+
+<!-- ================= APLIKASI ================= -->
+<div id="appShell">
+  <header class="appbar">
+    <img class="brand" src="icons/icon-192.png" alt="">
+    <h1 id="navTitle">Beranda</h1>
+    <button class="bar-action" id="btnRefresh">⟳</button>
+  </header>
+
+  <!-- Beranda -->
+  <section class="page active" id="page-beranda" data-title="Beranda">
+    <div class="large-title"><h2>Halo 👋</h2><p id="haloSub">Selamat datang di aplikasi absensi arisan</p></div>
+    <div class="hero" id="heroAbsen">
+      <div class="k">Pertemuan <span id="heroPeriode">—</span></div>
+      <div class="v" id="heroStatus">Belum absen</div>
+      <div class="s" id="heroSub">Jangan lupa isi kehadiran setiap tanggal 20.</div>
+    </div>
+    <div class="card">
+      <h3>Isi Kehadiran Saya</h3>
+      <p class="muted">Ketuk salah satu sesuai kondisi Anda.</p>
+      <div class="seg" id="segStatus" style="margin-top:10px">
+        <button data-st="H">✓ Hadir</button>
+        <button data-st="I">Izin</button>
+        <button data-st="S">Sakit</button>
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label for="ketSaya">Keterangan (opsional)</label>
+        <input id="ketSaya" placeholder="Contoh: terlambat / acara keluarga">
+      </div>
+      <div class="row" style="padding:10px 2px;border:0">
+        <div class="grow"><b style="font-size:14px">Iuran sudah dibayar</b>
+          <div class="muted" id="iuranInfo">Nominal: —</div></div>
+        <label class="switch"><input type="checkbox" id="lunasSaya"><span class="track"></span></label>
+      </div>
+      <button class="btn" id="btnSimpanAbsen">Simpan Kehadiran & Iuran</button>
+    </div>
+    <div class="card">
+      <h3>🏆 Penerima Arisan</h3>
+      <p class="muted">Pengundian setiap pertemuan tanggal 20.</p>
+      <div class="hero gold" style="margin:10px 0 0">
+        <div class="k" id="undianPeriode">—</div>
+        <div class="v" id="undianNama">Belum ditentukan</div>
+        <div class="s" id="undianNote"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Data Diri -->
+  <section class="page" id="page-data" data-title="Data Diri">
+    <div class="large-title"><h2>Data Diri</h2><p>Lengkapi data Anda — tersimpan otomatis ke sistem</p></div>
+    <div class="card">
+      <div class="field"><label for="dNo">No. Anggota</label><input id="dNo" readonly></div>
+      <div class="field"><label for="dNama">Nama Lengkap *</label><input id="dNama" placeholder="Nama lengkap"></div>
+      <div class="field"><label for="dPangkat">Pangkat / Golongan</label><input id="dPangkat" placeholder="Contoh: Bripka / III-a"></div>
+      <div class="field"><label for="dNrp">NRP / NIP</label><input id="dNrp" inputmode="numeric" placeholder="Nomor induk"></div>
+      <div class="field"><label for="dJabatan">Jabatan / Unit</label><input id="dJabatan" placeholder="Contoh: Bendahara"></div>
+      <div class="field"><label for="dHp">No. HP / WhatsApp</label><input id="dHp" inputmode="tel" placeholder="08xxxxxxxxxx"></div>
+      <div class="field"><label for="dAlamat">Alamat</label><textarea id="dAlamat" rows="2" placeholder="Alamat lengkap"></textarea></div>
+      <button class="btn" id="btnSimpanData">Simpan Data Diri</button>
+    </div>
+  </section>
+
+  <!-- Riwayat -->
+  <section class="page" id="page-riwayat" data-title="Riwayat">
+    <div class="large-title"><h2>Riwayat</h2><p>Rekap kehadiran & iuran Anda sepanjang tahun</p></div>
+    <div class="grid2" style="margin-bottom:12px">
+      <div class="stat-mini"><div class="n" id="rtHadir">0</div><div class="l">Total Hadir</div></div>
+      <div class="stat-mini"><div class="n" id="rtIuran">0</div><div class="l">Iuran Dibayar</div></div>
+    </div>
+    <div class="group-label">Kehadiran per bulan</div>
+    <div class="list" id="listRiwayat"><div class="empty">Memuat…</div></div>
+  </section>
+
+  <!-- Profil -->
+  <section class="page" id="page-profil" data-title="Profil">
+    <div class="large-title"><h2>Profil</h2><p>Pengaturan akun & informasi</p></div>
+    <div class="card" style="display:flex;gap:13px;align-items:center">
+      <img src="icons/icon-192.png" alt="" style="width:56px;height:56px;border-radius:14px">
+      <div>
+        <div style="font-weight:700;font-size:16px" id="profilNama">—</div>
+        <div class="muted" id="profilNo">Anggota no. —</div>
+      </div>
+    </div>
+    <div class="group-label">Keamanan</div>
+    <div class="card">
+      <div class="field"><label for="pinLama">PIN Lama</label><input id="pinLama" type="password" inputmode="numeric" placeholder="••••"></div>
+      <div class="field"><label for="pinBaru">PIN Baru (min. 4 digit)</label><input id="pinBaru" type="password" inputmode="numeric" placeholder="••••"></div>
+      <button class="btn secondary" id="btnGantiPin">Ganti PIN</button>
+    </div>
+    <div class="group-label">Informasi</div>
+    <div class="list">
+      <div class="row"><div class="grow">Jadwal pertemuan</div><div class="val">Setiap tanggal 20</div></div>
+      <div class="row"><div class="grow">Mode data</div><div class="val" id="profilMode">lokal</div></div>
+      <div class="row"><div class="grow">Server</div><div class="val" id="profilServer">belum diatur</div></div>
+      <button class="row" id="btnGantiServer"><div class="grow">Ubah URL Server</div><div class="chev"></div></button>
+    </div>
+    <div style="margin-top:16px">
+      <button class="btn danger" id="btnLogout">Keluar dari Aplikasi</button>
+    </div>
+    <p class="pull-note" style="margin-top:14px">Arisan Bayangkari Polsek Boltime · v1.0<br>Untuk bantuan, hubungi pengelola arisan.</p>
+  </section>
+
+  <nav class="tabbar">
+    <button class="active" data-page="beranda"><span class="ti">🏠</span>Beranda</button>
+    <button data-page="data"><span class="ti">🪪</span>Data Diri</button>
+    <button data-page="riwayat"><span class="ti">📅</span>Riwayat</button>
+    <button data-page="profil"><span class="ti">👤</span>Profil</button>
+  </nav>
+</div>
+
+<div id="overlay"></div>
+<div class="toast" id="toast"></div>
+<div class="busy-veil"><div class="spinner"></div></div>
+
+<script src="js/config.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

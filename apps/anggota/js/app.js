@@ -1,0 +1,257 @@
+/* ============================================================
+   Aplikasi ANGGOTA — isi data diri, absen tanggal 20, iuran & undian
+   ============================================================ */
+(function () {
+  "use strict";
+  var $ = UI.$, $$ = UI.$all;
+  var state = { user: null, period: null, profile: null, myStatus: "" };
+
+  /* ---------------- bootstrap ---------------- */
+  function boot() {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    }
+    var s = API.session();
+    if (s && s.role === "anggota") {
+      enterApp(s);
+    } else {
+      showAuth();
+    }
+    bindAuth();
+    bindBeranda();
+    bindData();
+    bindProfil();
+  }
+
+  /* ---------------- login ---------------- */
+  function showAuth() {
+    $("#authScreen").classList.remove("off");
+    $("#appShell").classList.remove("on");
+    updateModeInfo();
+  }
+  function updateModeInfo() {
+    var url = API.serverUrl();
+    $("#modeInfo").textContent = "Mode: " + (url ? "server Google Sheet" : "lokal (data di HP ini)");
+    $("#serverUrl").value = url || "";
+  }
+  function bindAuth() {
+    $("#btnToggleServer").onclick = function () {
+      $("#serverBox").classList.toggle("show");
+      updateModeInfo();
+    };
+    $("#btnSimpanServer").onclick = function () {
+      API.setServerUrl($("#serverUrl").value.trim());
+      updateModeInfo();
+      UI.toast(API.isServer() ? "URL server tersimpan." : "Mode lokal aktif.");
+    };
+    $("#btnLogin").onclick = function () {
+      var no = $("#loginNo").value.trim(), pin = $("#loginPin").value.trim();
+      if (!no || !pin) return UI.toast("Isi nomor anggota dan PIN.", "err");
+      UI.busy(true);
+      API.login("anggota", no, pin).then(function (s) {
+        UI.busy(false);
+        enterApp(s);
+        UI.toast("Selamat datang, " + (s.nama || "Anggota " + s.id) + "!");
+      }).catch(function (e) {
+        UI.busy(false);
+        UI.toast(e.message || "Login gagal", "err");
+      });
+    };
+    $("#loginPin").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") $("#btnLogin").click();
+    });
+    // server URL dari query string (untuk instalasi massal): ?server=...
+    try {
+      var q = new URLSearchParams(location.search).get("server");
+      if (q) { API.setServerUrl(q); updateModeInfo(); }
+    } catch (e) {}
+  }
+  function enterApp(s) {
+    state.user = s;
+    $("#authScreen").classList.add("off");
+    $("#appShell").classList.add("on");
+    UI.bindTabs({
+      beranda: renderBeranda, data: renderData, riwayat: renderRiwayat, profil: renderProfil
+    });
+    renderBeranda();
+    renderProfil();
+  }
+
+  /* ---------------- beranda ---------------- */
+  function bindBeranda() {
+    $$("#segStatus button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        UI.vibrate(10);
+        var st = b.dataset.st;
+        state.myStatus = (state.myStatus === st) ? "" : st;
+        paintSeg();
+      });
+    });
+    $("#btnSimpanAbsen").onclick = function () {
+      if (!state.myStatus) return UI.toast("Pilih status kehadiran dulu (Hadir/Izin/Sakit).", "err");
+      var p = state.period;
+      UI.busy(true);
+      API.submitStatus(state.user.id, p.y, p.m, {
+        status: state.myStatus,
+        dues: Number(($("#lunasSaya").checked ? (state.duesDefault || 100000) : 0)),
+        paid: $("#lunasSaya").checked ? "Y" : "T",
+        note: $("#ketSaya").value.trim()
+      }).then(function () {
+        UI.busy(false);
+        UI.toast("Kehadiran tersimpan ✔");
+        renderBeranda();
+      }).catch(function (e) {
+        UI.busy(false);
+        UI.toast(e.message || "Gagal menyimpan", "err");
+      });
+    };
+    $("#btnRefresh").onclick = function () {
+      UI.toast("Memuat ulang…");
+      renderBeranda();
+      if ($("#page-riwayat").classList.contains("active")) renderRiwayat();
+    };
+  }
+  function paintSeg() {
+    $$("#segStatus button").forEach(function (b) {
+      b.classList.toggle("on", b.dataset.st === state.myStatus);
+    });
+  }
+  function renderBeranda() {
+    var p = UI.periodeKini();
+    state.period = p;
+    $("#heroPeriode").textContent = p.label;
+    $("#undianPeriode").textContent = "Periode " + p.label;
+    $("#haloSub").textContent = "Selamat datang, " + (state.user.nama || "Anggota no. " + state.user.id);
+    UI.busy(true);
+    API.getPeriod(p.y, p.m).then(function (d) {
+      UI.busy(false);
+      state.duesDefault = (d.settings && d.settings.dues_default) || 100000;
+      var me = (d.records || {})[state.user.id] || {};
+      state.myStatus = me.status || "";
+      paintSeg();
+      $("#ketSaya").value = me.note || "";
+      $("#lunasSaya").checked = me.paid === "Y";
+      $("#iuranInfo").textContent = "Nominal: " + UI.fmtRp(me.dues != null ? me.dues : state.duesDefault) +
+        " · " + (me.paid === "Y" ? "sudah dibayar ✓" : "belum dibayar");
+      var hero = $("#heroAbsen");
+      if (state.myStatus) {
+        $("#heroStatus").textContent = UI.statusLabel(state.myStatus);
+        $("#heroSub").textContent = me.time
+          ? "Terakhir diisi " + new Date(me.time).toLocaleString("id-ID", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
+          : "Absen Anda untuk periode ini sudah tercatat.";
+      } else {
+        $("#heroStatus").textContent = "Belum absen";
+        $("#heroSub").textContent = "Jangan lupa isi kehadiran setiap tanggal 20.";
+      }
+      hero.className = "hero" + (state.myStatus ? " gold" : "");
+      var dr = d.draw || {};
+      $("#undianNama").textContent = dr.nama || "Belum ditentukan";
+      $("#undianNote").textContent = dr.note || "";
+    }).catch(function (e) {
+      UI.busy(false);
+      UI.toast(e.message || "Gagal memuat data", "err");
+    });
+  }
+
+  /* ---------------- data diri ---------------- */
+  function bindData() {
+    $("#btnSimpanData").onclick = function () {
+      var nama = $("#dNama").value.trim();
+      if (!nama) return UI.toast("Nama lengkap wajib diisi.", "err");
+      UI.busy(true);
+      API.saveProfile(state.user.id, {
+        nama: nama,
+        pangkat: $("#dPangkat").value.trim(),
+        nrp: $("#dNrp").value.trim(),
+        jabatan: $("#dJabatan").value.trim(),
+        hp: $("#dHp").value.trim(),
+        alamat: $("#dAlamat").value.trim()
+      }).then(function (m) {
+        UI.busy(false);
+        state.profile = m;
+        state.user.nama = m.nama;
+        $("#profilNama").textContent = m.nama;
+        UI.toast("Data diri tersimpan ✔");
+      }).catch(function (e) {
+        UI.busy(false);
+        UI.toast(e.message || "Gagal menyimpan", "err");
+      });
+    };
+  }
+  function renderData() {
+    $("#dNo").value = state.user.id;
+    UI.busy(true);
+    API.getProfile(state.user.id).then(function (m) {
+      UI.busy(false);
+      state.profile = m;
+      $("#dNama").value = m.nama || "";
+      $("#dPangkat").value = m.pangkat || "";
+      $("#dNrp").value = m.nrp || "";
+      $("#dJabatan").value = m.jabatan || "";
+      $("#dHp").value = m.hp || "";
+      $("#dAlamat").value = m.alamat || "";
+    }).catch(function () { UI.busy(false); });
+  }
+
+  /* ---------------- riwayat ---------------- */
+  function renderRiwayat() {
+    var p = UI.periodeKini();
+    UI.busy(true);
+    API.getYear(p.y).then(function (d) {
+      UI.busy(false);
+      var months = d.months || {};
+      var me = state.user.id;
+      var hadir = 0, iuran = 0, html = "";
+      for (var i = 12; i >= 1; i--) {
+        var r = (months[i] || {})[me] || {};
+        if (r.status === "H") hadir++;
+        if (r.paid === "Y") iuran += Number(r.dues || 0);
+        html += '<div class="row"><div class="grow"><b>' + UI.BULAN[i - 1] + "</b> " +
+          '<span class="muted">tgl 20</span></div>' +
+          '<div class="val">' + UI.fmtRp(r.dues || 0) + " · " + (r.paid === "Y" ? "lunas" : "—") + "</div>" +
+          UI.statusBadge(r.status) + "</div>";
+      }
+      $("#rtHadir").textContent = hadir + "×";
+      $("#rtIuran").textContent = UI.fmtRp(iuran);
+      $("#listRiwayat").innerHTML = html;
+    }).catch(function (e) {
+      UI.busy(false);
+      $("#listRiwayat").innerHTML = '<div class="empty">Gagal memuat: ' + UI.esc(e.message || "") + "</div>";
+    });
+  }
+
+  /* ---------------- profil ---------------- */
+  function bindProfil() {
+    $("#btnGantiPin").onclick = function () {
+      var lama = $("#pinLama").value.trim(), baru = $("#pinBaru").value.trim();
+      if (!lama || !baru) return UI.toast("Isi PIN lama dan PIN baru.", "err");
+      UI.busy(true);
+      API.changePin(lama, baru).then(function () {
+        UI.busy(false);
+        $("#pinLama").value = ""; $("#pinBaru").value = "";
+        UI.toast("PIN berhasil diganti ✔");
+      }).catch(function (e) {
+        UI.busy(false);
+        UI.toast(e.message || "Gagal ganti PIN", "err");
+      });
+    };
+    $("#btnGantiServer").onclick = function () {
+      UI.confirm({ title: "Ubah URL Server", message: "Buka layar login untuk mengatur ulang URL server?", okText: "Buka", cancelText: "Batal" })
+        .then(function (ok) { if (ok) { API.logout(); location.reload(); } });
+    };
+    $("#btnLogout").onclick = function () {
+      UI.confirm({ title: "Keluar dari aplikasi?", message: "Anda perlu login kembali dengan nomor anggota & PIN.", okText: "Keluar", cancelText: "Batal", danger: true })
+        .then(function (ok) { if (ok) { API.logout(); location.reload(); } });
+    };
+  }
+  function renderProfil() {
+    if (!state.user) return;
+    $("#profilNama").textContent = state.user.nama || "Anggota";
+    $("#profilNo").textContent = "Anggota no. " + state.user.id;
+    $("#profilMode").textContent = API.isServer() ? "server Google Sheet" : "lokal";
+    var url = API.serverUrl();
+    $("#profilServer").textContent = url ? (url.slice(0, 42) + (url.length > 42 ? "…" : "")) : "belum diatur";
+  }
+
+  document.addEventListener("DOMContentLoaded", boot);
+})();

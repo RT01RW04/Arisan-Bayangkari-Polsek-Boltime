@@ -1,0 +1,537 @@
+/* ============================================================
+   Aplikasi PENGELOLA — dashboard, kelola absensi 148 anggota,
+   data anggota, iuran, undian, dan pengaturan.
+   ============================================================ */
+(function () {
+  "use strict";
+  var $ = UI.$, $$ = UI.$all;
+  var state = {
+    user: null, period: null,
+    members: [], records: {}, summary: {}, draws: {},
+    filter: "semua", q: "", qAnggota: ""
+  };
+
+  /* ---------------- bootstrap ---------------- */
+  function boot() {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    }
+    injectStyles();
+    var s = API.session();
+    if (s && s.role === "pengelola") enterApp(s);
+    else showAuth();
+    bindAuth();
+    bindBeranda();
+    bindAbsen();
+    bindAnggota();
+    bindUndian();
+    bindAtur();
+  }
+
+  function injectStyles() {
+    var st = document.createElement("style");
+    st.textContent =
+      "#detailWrap{position:fixed;inset:0;z-index:70;display:none;background:rgba(10,18,30,.45)}" +
+      "#detailWrap.show{display:block}" +
+      ".detail-sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;" +
+      "padding:10px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;animation:sheetUp .22s ease}" +
+      "[data-platform='android'] .detail-sheet,[data-platform='other'] .detail-sheet{left:50%;top:50%;right:auto;bottom:auto;" +
+      "transform:translate(-50%,-50%);border-radius:24px;width:min(420px,92vw);max-height:84vh;animation:dlgIn2 .2s ease}" +
+      "@keyframes dlgIn2{from{transform:translate(-50%,-50%) scale(.92);opacity:0}to{transform:translate(-50%,-50%);opacity:1}}" +
+      ".detail-handle{width:42px;height:5px;border-radius:3px;background:#d5dae2;margin:2px auto 12px}" +
+      "[data-platform='android'] .detail-handle,[data-platform='other'] .detail-handle{display:none}" +
+      ".detail-title{font-size:18px;font-weight:700;margin:0 0 2px}" +
+      ".detail-sub{color:#8a93a3;font-size:12.5px;margin:0 0 12px}";
+    document.head.appendChild(st);
+  }
+
+  /* ---------------- login ---------------- */
+  function showAuth() {
+    $("#authScreen").classList.remove("off");
+    $("#appShell").classList.remove("on");
+    updateModeInfo();
+  }
+  function updateModeInfo() {
+    var url = API.serverUrl();
+    $("#modeInfo").textContent = "Mode: " + (url ? "server Google Sheet" : "lokal (data di HP ini)");
+    $("#serverUrl").value = url || "";
+  }
+  function bindAuth() {
+    $("#btnToggleServer").onclick = function () { $("#serverBox").classList.toggle("show"); updateModeInfo(); };
+    $("#btnSimpanServer").onclick = function () {
+      API.setServerUrl($("#serverUrl").value.trim());
+      updateModeInfo();
+      UI.toast(API.isServer() ? "URL server tersimpan." : "Mode lokal aktif.");
+    };
+    $("#btnLogin").onclick = function () {
+      var kode = $("#loginKode").value.trim() || CONFIG.ADMIN_CODE;
+      var pin = $("#loginPin").value.trim();
+      if (!pin) return UI.toast("Isi PIN pengelola.", "err");
+      UI.busy(true);
+      API.login("pengelola", kode, pin).then(function (s) {
+        UI.busy(false);
+        enterApp(s);
+        UI.toast("Selamat bertugas, " + (s.nama || "Pengelola") + "!");
+      }).catch(function (e) {
+        UI.busy(false);
+        UI.toast(e.message || "Login gagal", "err");
+      });
+    };
+    $("#loginPin").addEventListener("keydown", function (e) { if (e.key === "Enter") $("#btnLogin").click(); });
+    try {
+      var q = new URLSearchParams(location.search).get("server");
+      if (q) { API.setServerUrl(q); updateModeInfo(); }
+    } catch (e) {}
+  }
+  function enterApp(s) {
+    state.user = s;
+    $("#authScreen").classList.add("off");
+    $("#appShell").classList.add("on");
+    UI.bindTabs({
+      beranda: renderBeranda, absensi: renderAbsen, anggota: renderAnggota,
+      undian: renderUndian, atur: renderAtur
+    });
+    renderBeranda();
+    renderAtur();
+    $("#btnRefresh").onclick = function () {
+      UI.toast("Memuat ulang…");
+      renderBeranda();
+      var p = document.body.dataset.page;
+      if (p === "absensi") renderAbsen();
+      if (p === "anggota") renderAnggota();
+      if (p === "undian") renderUndian();
+    };
+  }
+
+  /* ---------------- data gabungan ---------------- */
+  function loadPeriod() {
+    var p = UI.periodeKini();
+    state.period = p;
+    return API.getPeriod(p.y, p.m).then(function (d) {
+      state.records = d.records || {};
+      state.summary = d.summary || {};
+      state.settings = d.settings || {};
+      return d;
+    });
+  }
+  function loadMembers() {
+    return API.getMembers().then(function (ms) {
+      state.members = ms || [];
+      return ms;
+    });
+  }
+
+  /* ---------------- beranda ---------------- */
+  function bindBeranda() {
+    $("#akSemuaHadir").onclick = function () {
+      var p = state.period;
+      UI.confirm({
+        title: "Tandai semua Hadir?",
+        message: "Semua anggota yang sudah terdaftar namanya dan belum absen akan ditandai Hadir untuk periode " + p.label + ".",
+        okText: "Ya, tandai", cancelText: "Batal"
+      }).then(function (ok) {
+        if (!ok) return;
+        UI.busy(true);
+        API.markAllHadir(p.y, p.m).then(function () {
+          UI.busy(false);
+          UI.toast("Semua anggota ditandai Hadir ✔");
+          renderBeranda();
+        }).catch(function (e) { UI.busy(false); UI.toast(e.message || "Gagal", "err"); });
+      });
+    };
+  }
+  function renderBeranda() {
+    UI.busy(true);
+    Promise.all([loadPeriod(), loadMembers()]).then(function () {
+      UI.busy(false);
+      var p = state.period, s = state.summary;
+      $("#heroPeriode").textContent = p.label;
+      $("#dashPeriode").textContent = "Pertemuan tanggal 20 · " + p.label;
+      $("#heroHadir").textContent = (s.hadir || 0) + " hadir";
+      $("#heroSub").textContent = "dari " + state.members.filter(function (m) { return m.nama; }).length + " anggota terdaftar";
+      $("#stHadir").textContent = s.hadir || 0;
+      $("#stIzin").textContent = s.izin || 0;
+      $("#stSakit").textContent = s.sakit || 0;
+      $("#stTK").textContent = s.tk || 0;
+      $("#stBelum").textContent = s.belum || 0;
+      $("#stLunas").textContent = s.lunas || 0;
+      $("#stIuran").textContent = UI.fmtRp(s.total || 0);
+      $("#stIuranSub").textContent = (s.lunas || 0) + " anggota lunas · " + p.label;
+    }).catch(function (e) {
+      UI.busy(false);
+      UI.toast(e.message || "Gagal memuat data", "err");
+    });
+  }
+
+  /* ---------------- absensi ---------------- */
+  function bindAbsen() {
+    $$("#filterAbsen button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        $$("#filterAbsen button").forEach(function (x) { x.classList.remove("on"); });
+        b.classList.add("on");
+        state.filter = b.dataset.f;
+        renderAbsenList();
+      });
+    });
+    $("#cariAbsen").addEventListener("input", function () {
+      state.q = this.value.trim().toLowerCase();
+      renderAbsenList();
+    });
+  }
+  function renderAbsen() {
+    UI.busy(true);
+    Promise.all([loadPeriod(), loadMembers()]).then(function () {
+      UI.busy(false);
+      renderAbsenList();
+    }).catch(function (e) { UI.busy(false); UI.toast(e.message || "Gagal", "err"); });
+  }
+  function renderAbsenList() {
+    var f = state.filter, q = state.q;
+    var rows = state.members.filter(function (m) {
+      if (!m.nama && f !== "semua") return false;
+      var r = state.records[m.no] || {};
+      if (f === "belum" && r.status) return false;
+      if (["H", "I", "S", "TK"].indexOf(f) >= 0 && r.status !== f) return false;
+      if (q && !(String(m.no).indexOf(q) >= 0 || (m.nama || "").toLowerCase().indexOf(q) >= 0)) return false;
+      return true;
+    });
+    var html = rows.map(function (m) {
+      var r = state.records[m.no] || {};
+      return '<button class="row" data-no="' + m.no + '">' +
+        '<div class="grow"><b>' + (m.nama ? UI.esc(m.nama) : "<i>Anggota " + m.no + "</i>") + "</b>" +
+        '<div class="muted">No. ' + m.no + " · " + (r.paid === "Y" ? "lunas " + UI.fmtRp(r.dues || 0) : (r.status ? "iuran belum lunas" : "—")) + "</div></div>" +
+        UI.statusBadge(r.status) + '<div class="chev"></div></button>';
+    }).join("");
+    $("#listAbsen").innerHTML = html || '<div class="empty">Tidak ada data yang cocok.</div>';
+    $("#absenCount").textContent = "Menampilkan " + rows.length + " dari " + state.members.length + " anggota";
+    $$("#listAbsen .row").forEach(function (b) {
+      b.addEventListener("click", function () { openDetail(Number(b.dataset.no)); });
+    });
+  }
+
+  function openDetail(no) {
+    var m = state.members[no - 1] || { no: no };
+    var r = state.records[no] || {};
+    var wrap = $("#detailWrap");
+    wrap.innerHTML =
+      '<div class="detail-sheet">' +
+      '<div class="detail-handle"></div>' +
+      '<div class="detail-title">' + UI.esc(m.nama || "Anggota " + no) + "</div>" +
+      '<div class="detail-sub">No. ' + no + " · " + UI.esc(m.jabatan || "—") + "</div>" +
+      '<div class="field"><label>Status Kehadiran</label><div class="seg" id="dtSeg">' +
+      ["H", "I", "S", "TK"].map(function (s) {
+        return '<button data-st="' + s + '" class="' + (r.status === s ? "on" : "") + '">' +
+          { H: "Hadir", I: "Izin", S: "Sakit", TK: "TK" }[s] + "</button>";
+      }).join("") +
+      '<button data-st="" class="' + (!r.status ? "on" : "") + '">Kosong</button></div></div>' +
+      '<div class="grid2">' +
+      '<div class="field"><label for="dtDues">Iuran (Rp)</label><input id="dtDues" type="number" inputmode="numeric" min="0" step="1000" value="' + (r.dues != null ? r.dues : (state.settings && state.settings.dues_default) || 100000) + '"></div>' +
+      '<div class="field"><label>Lunas</label><div class="row" style="padding:8px 2px;border:0">' +
+      '<label class="switch"><input type="checkbox" id="dtLunas" ' + (r.paid === "Y" ? "checked" : "") + '><span class="track"></span></label></div></div>' +
+      "</div>" +
+      '<div class="field"><label for="dtKet">Keterangan</label><input id="dtKet" value="' + UI.esc(r.note || "") + '" placeholder="Opsional"></div>' +
+      '<div class="btn-row"><button class="btn" id="dtSimpan">Simpan</button>' +
+      '<button class="btn secondary" id="dtBatal">Batal</button></div>' +
+      '<button class="btn danger small" id="dtResetPin" style="width:100%;margin-top:8px">Reset PIN anggota ini</button>' +
+      "</div>";
+    wrap.classList.add("show");
+    var st = r.status || "";
+    $$("#dtSeg button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        st = b.dataset.st;
+        $$("#dtSeg button").forEach(function (x) { x.classList.remove("on"); });
+        b.classList.add("on");
+      });
+    });
+    $("#dtBatal").onclick = function () { wrap.classList.remove("show"); };
+    wrap.onclick = function (e) { if (e.target === wrap) wrap.classList.remove("show"); };
+    $("#dtSimpan").onclick = function () {
+      UI.busy(true);
+      API.adminSetStatus(no, state.period.y, state.period.m, {
+        status: st,
+        dues: Number($("#dtDues").value || 0),
+        paid: $("#dtLunas").checked ? "Y" : "T",
+        note: $("#dtKet").value.trim()
+      }).then(function () {
+        UI.busy(false);
+        wrap.classList.remove("show");
+        UI.toast("Data absen tersimpan ✔");
+        renderAbsen();
+      }).catch(function (e) { UI.busy(false); UI.toast(e.message || "Gagal", "err"); });
+    };
+    $("#dtResetPin").onclick = function () {
+      UI.confirm({
+        title: "Reset PIN anggota?",
+        message: "PIN " + (m.nama || "anggota " + no) + " akan dikembalikan ke " + CONFIG.DEFAULT_PIN + ".",
+        okText: "Reset PIN", cancelText: "Batal", danger: true
+      }).then(function (ok) {
+        if (!ok) return;
+        UI.busy(true);
+        API.changePin("", CONFIG.DEFAULT_PIN, no).then(function () {
+          UI.busy(false);
+          UI.toast("PIN direset ke " + CONFIG.DEFAULT_PIN + " ✔");
+        }).catch(function (e) { UI.busy(false); UI.toast(e.message || "Gagal", "err"); });
+      });
+    };
+  }
+
+  /* ---------------- anggota ---------------- */
+  function bindAnggota() {
+    $("#cariAnggota").addEventListener("input", function () {
+      state.qAnggota = this.value.trim().toLowerCase();
+      renderAnggotaList();
+    });
+  }
+  function renderAnggota() {
+    UI.busy(true);
+    loadMembers().then(function () {
+      UI.busy(false);
+      renderAnggotaList();
+    }).catch(function (e) { UI.busy(false); UI.toast(e.message || "Gagal", "err"); });
+  }
+  function renderAnggotaList() {
+    var q = state.qAnggota;
+    var rows = state.members.filter(function (m) {
+      if (!q) return true;
+      return (m.nama || "").toLowerCase().indexOf(q) >= 0 || String(m.no).indexOf(q) >= 0 ||
+        (m.nrp || "").toLowerCase().indexOf(q) >= 0 || (m.hp || "").indexOf(q) >= 0;
+    });
+    var terisi = state.members.filter(function (m) { return m.nama; }).length;
+    $("#anggotaSub").textContent = terisi + " dari " + state.members.length + " anggota sudah terisi datanya";
+    $("#listAnggota").innerHTML = rows.map(function (m) {
+      return '<button class="row" data-no="' + m.no + '">' +
+        '<div class="grow"><b>' + (m.nama ? UI.esc(m.nama) : "<i>Anggota " + m.no + "</i>") + "</b>" +
+        '<div class="muted">No. ' + m.no + " · " + UI.esc(m.jabatan || m.hp || "belum lengkap") + "</div></div>" +
+        '<div class="chev"></div></button>';
+    }).join("") || '<div class="empty">Tidak ada data yang cocok.</div>';
+    $$("#listAnggota .row").forEach(function (b) {
+      b.addEventListener("click", function () { openMember(Number(b.dataset.no)); });
+    });
+  }
+  function openMember(no) {
+    var m = state.members[no - 1] || { no: no };
+    var wrap = $("#detailWrap");
+    wrap.innerHTML =
+      '<div class="detail-sheet">' +
+      '<div class="detail-handle"></div>' +
+      '<div class="detail-title">Ubah Data Anggota</div>' +
+      '<div class="detail-sub">Nomor anggota ' + no + "</div>" +
+      '<div class="field"><label for="mbNama">Nama Lengkap *</label><input id="mbNama" value="' + UI.esc(m.nama || "") + '"></div>' +
+      '<div class="grid2">' +
+      '<div class="field"><label for="mbPangkat">Pangkat / Gol.</label><input id="mbPangkat" value="' + UI.esc(m.pangkat || "") + '"></div>' +
+      '<div class="field"><label for="mbNrp">NRP / NIP</label><input id="mbNrp" value="' + UI.esc(m.nrp || "") + '"></div>' +
+      "</div>" +
+      '<div class="field"><label for="mbJabatan">Jabatan / Unit</label><input id="mbJabatan" value="' + UI.esc(m.jabatan || "") + '"></div>' +
+      '<div class="field"><label for="mbHp">No. HP / WA</label><input id="mbHp" value="' + UI.esc(m.hp || "") + '" inputmode="tel"></div>' +
+      '<div class="field"><label for="mbAlamat">Alamat</label><input id="mbAlamat" value="' + UI.esc(m.alamat || "") + '"></div>' +
+      '<div class="btn-row"><button class="btn" id="mbSimpan">Simpan</button>' +
+      '<button class="btn secondary" id="mbBatal">Batal</button></div>' +
+      "</div>";
+    wrap.classList.add("show");
+    $("#mbBatal").onclick = function () { wrap.classList.remove("show"); };
+    wrap.onclick = function (e) { if (e.target === wrap) wrap.classList.remove("show"); };
+    $("#mbSimpan").onclick = function () {
+      var nama = $("#mbNama").value.trim();
+      if (!nama) return UI.toast("Nama wajib diisi.", "err");
+      UI.busy(true);
+      API.upsertMember(no, {
+        nama: nama, pangkat: $("#mbPangkat").value.trim(), nrp: $("#mbNrp").value.trim(),
+        jabatan: $("#mbJabatan").value.trim(), hp: $("#mbHp").value.trim(), alamat: $("#mbAlamat").value.trim()
+      }).then(function () {
+        UI.busy(false);
+        wrap.classList.remove("show");
+        UI.toast("Data anggota tersimpan ✔");
+        renderAnggota();
+      }).catch(function (e) { UI.busy(false); UI.toast(e.message || "Gagal", "err"); });
+    };
+  }
+
+  /* ---------------- undian ---------------- */
+  function bindUndian() {
+    $("#btnAcakSemua").onclick = function () {
+      UI.confirm({
+        title: "Acak penerima 12 bulan?",
+        message: "Penerima arisan untuk seluruh bulan tahun " + state.period.y + " akan diacak ulang.",
+        okText: "Ya, acak", cancelText: "Batal"
+      }).then(function (ok) {
+        if (!ok) return;
+        var pool = state.members.filter(function (m) { return m.nama; }).map(function (m) { return m.no; });
+        if (!pool.length) return UI.toast("Isi data anggota terlebih dahulu.", "err");
+        for (var i = pool.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+        }
+        UI.busy(true);
+        var chain = Promise.resolve();
+        for (var k = 1; k <= 12; k++) {
+          (function (bln) {
+            chain = chain.then(function () {
+              return API.setDraw(state.period.y, bln, pool[(bln - 1) % pool.length], "");
+            });
+          })(k);
+        }
+        chain.then(function () {
+          UI.busy(false);
+          UI.toast("12 penerima berhasil diacak 🎲");
+          renderUndian();
+        }).catch(function (e) { UI.busy(false); UI.toast(e.message || "Gagal", "err"); });
+      });
+    };
+    $("#btnExportUndian").onclick = function () {
+      var y = state.period.y;
+      var rows = [["TAHUN", "BULAN", "PENERIMA ARISAN", "NO. ANGGOTA", "KETERANGAN"]];
+      for (var i = 1; i <= 12; i++) {
+        var d = state.draws[y + "-" + String(i).padStart(2, "0")] || {};
+        rows.push([y, UI.BULAN[i - 1], d.nama || "", d.no || "", d.note || ""]);
+      }
+      UI.shareText("Rekap Undian Arisan " + y, rows.map(function (r) { return r.join(","); }).join("\n"));
+    };
+  }
+  function renderUndian() {
+    UI.busy(true);
+    var p = UI.periodeKini();
+    Promise.all([
+      API.getYear(p.y),
+      state.members.length ? Promise.resolve() : loadMembers()
+    ]).then(function (arr) {
+      UI.busy(false);
+      state.draws = (arr[0] && arr[0].draws) || {};
+      var html = "";
+      for (var i = 1; i <= 12; i++) {
+        var k = p.y + "-" + String(i).padStart(2, "0");
+        var d = state.draws[k] || {};
+        html += '<div class="row"><div class="grow"><b>' + UI.BULAN[i - 1] + "</b> " +
+          '<div class="muted">20 ' + UI.BULAN[i - 1] + " " + p.y + " · " +
+          (d.nama ? UI.esc(d.nama) : "<i>belum ditentukan</i>") + "</div></div>" +
+          '<button class="btn small secondary" data-acak="' + i + '">🎲</button>' +
+          '<button class="btn small" data-pilih="' + i + '">Pilih</button></div>';
+      }
+      $("#listUndian").innerHTML = html;
+      $$("#listUndian [data-acak]").forEach(function (b) {
+        b.addEventListener("click", function () { acakSatu(Number(b.dataset.acak)); });
+      });
+      $$("#listUndian [data-pilih]").forEach(function (b) {
+        b.addEventListener("click", function () { pilihPenerima(Number(b.dataset.pilih)); });
+      });
+    }).catch(function (e) { UI.busy(false); UI.toast(e.message || "Gagal", "err"); });
+  }
+  function acakSatu(bln) {
+    var y = state.period.y;
+    var used = {};
+    Object.keys(state.draws).forEach(function (k) {
+      if (k !== y + "-" + String(bln).padStart(2, "0") && state.draws[k]) used[state.draws[k].no] = 1;
+    });
+    var pool = state.members.filter(function (m) { return m.nama && !used[m.no]; });
+    if (!pool.length) pool = state.members.filter(function (m) { return m.nama; });
+    if (!pool.length) return UI.toast("Isi data anggota terlebih dahulu.", "err");
+    var pick = pool[Math.floor(Math.random() * pool.length)];
+    UI.busy(true);
+    API.setDraw(y, bln, pick.no, "").then(function () {
+      UI.busy(false);
+      UI.toast("Penerima " + UI.BULAN[bln - 1] + ": " + pick.nama + " 🎉");
+      renderUndian();
+    }).catch(function (e) { UI.busy(false); UI.toast(e.message || "Gagal", "err"); });
+  }
+  function pilihPenerima(bln) {
+    var y = state.period.y;
+    var k = y + "-" + String(bln).padStart(2, "0");
+    var opts = [{ value: 0, label: "— Kosongkan —" }].concat(
+      state.members.filter(function (m) { return m.nama; }).map(function (m) {
+        return { value: m.no, label: m.no + " · " + m.nama };
+      })
+    );
+    UI.pick({ title: "Penerima arisan " + UI.BULAN[bln - 1], options: opts, value: (state.draws[k] || {}).no || 0 })
+      .then(function (val) {
+        if (val === null || val === undefined) return;
+        var no = Number(val);
+        UI.busy(true);
+        API.setDraw(y, bln, no || null, "").then(function () {
+          UI.busy(false);
+          UI.toast(no ? "Penerima disimpan." : "Penerima dikosongkan.");
+          renderUndian();
+        }).catch(function (e) { UI.busy(false); UI.toast(e.message || "Gagal", "err"); });
+      });
+  }
+
+  /* ---------------- pengaturan ---------------- */
+  function bindAtur() {
+    $("#btnSimpanSet").onclick = function () {
+      UI.busy(true);
+      API.setSettings({ dues_default: Number($("#setDues").value || 0) }).then(function () {
+        UI.busy(false);
+        UI.toast("Pengaturan tersimpan ✔");
+      }).catch(function (e) { UI.busy(false); UI.toast(e.message || "Gagal", "err"); });
+    };
+    $("#btnTestServer").onclick = function () {
+      UI.busy(true);
+      API.ping().then(function (d) {
+        UI.busy(false);
+        UI.toast(d.mode === "lokal" ? "Mode lokal — tidak memakai server." : "Koneksi server OK ✔");
+      }).catch(function (e) { UI.busy(false); UI.toast("Gagal: " + (e.message || "tidak terhubung"), "err"); });
+    };
+    $("#btnUbahServer").onclick = function () {
+      UI.confirm({ title: "Ubah URL Server", message: "Buka layar login untuk mengatur URL server?", okText: "Buka", cancelText: "Batal" })
+        .then(function (ok) { if (ok) { API.logout(); location.reload(); } });
+    };
+    $("#btnGantiPin").onclick = function () {
+      var lama = $("#pinLama").value.trim(), baru = $("#pinBaru").value.trim();
+      if (!lama || !baru) return UI.toast("Isi PIN lama dan PIN baru.", "err");
+      UI.busy(true);
+      API.changePin(lama, baru).then(function () {
+        UI.busy(false);
+        $("#pinLama").value = ""; $("#pinBaru").value = "";
+        UI.toast("PIN pengelola diganti ✔");
+      }).catch(function (e) { UI.busy(false); UI.toast(e.message || "Gagal", "err"); });
+    };
+    $("#btnExportSemua").onclick = function () {
+      var p = state.period;
+      var head = ["NO.", "NAMA", "PANGKAT", "NRP/NIP", "JABATAN", "HP", "ALAMAT", "STATUS " + p.label, "IURAN", "LUNAS", "KETERANGAN"];
+      var rows = [head];
+      state.members.forEach(function (m) {
+        var r = state.records[m.no] || {};
+        rows.push([m.no, m.nama, m.pangkat, m.nrp, m.jabatan, m.hp, m.alamat, r.status || "", r.dues || 0, r.paid || "", r.note || ""]);
+      });
+      var csv = rows.map(function (r) {
+        return r.map(function (c) {
+          var s = String(c == null ? "" : c);
+          return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+        }).join(",");
+      }).join("\n");
+      downloadCSV("Absensi_Arisan_Bayangkari_" + p.y + "-" + String(p.m).padStart(2, "0") + ".csv", csv);
+    };
+    $("#btnBackupJSON").onclick = function () {
+      try {
+        var raw = localStorage.getItem("bayangkari_boltime_absensi_v1") || "{}";
+        downloadCSV("Backup_Absensi_Bayangkari.json", raw, "application/json");
+      } catch (e) { UI.toast("Tidak ada data lokal.", "err"); }
+    };
+    $("#btnLogout").onclick = function () {
+      UI.confirm({
+        title: "Keluar dari aplikasi?", message: "Anda perlu login kembali dengan kode & PIN pengelola.",
+        okText: "Keluar", cancelText: "Batal", danger: true
+      }).then(function (ok) { if (ok) { API.logout(); location.reload(); } });
+    };
+  }
+  function renderAtur() {
+    UI.busy(true);
+    API.getSettings().then(function (d) {
+      UI.busy(false);
+      $("#setDues").value = (d.settings && d.settings.dues_default) || 100000;
+    }).catch(function () { UI.busy(false); });
+    $("#aturMode").textContent = API.isServer() ? "server Google Sheet" : "lokal";
+    var url = API.serverUrl();
+    $("#aturServer").textContent = url ? (url.slice(0, 40) + (url.length > 40 ? "…" : "")) : "belum diatur";
+  }
+  function downloadCSV(name, text, mime) {
+    var blob = new Blob(["\ufeff" + text], { type: mime || "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+    UI.toast("File diunduh: " + name);
+  }
+
+  document.addEventListener("DOMContentLoaded", boot);
+})();

@@ -1,0 +1,13 @@
+/* Konfigurasi aplikasi ANGGOTA */
+window.CONFIG = {
+  APP_ID: "anggota",
+  APP_NAME: "Arisan Bayangkari — Anggota",
+  ORG: "Bayangkari Polsek Boltime",
+  // Isi dengan URL Web App Apps Script setelah deploy (lihat backend/apps-script).
+  // Jika kosong, aplikasi berjalan dalam mode lokal (data tersimpan di HP ini saja).
+  SERVER_URL: "",
+  // Harus sama dengan nilai APP_SECRET pada tab PENGATURAN di Google Sheet.
+  APP_SECRET: "BOLTIME-ARISAN-2026",
+  DEFAULT_PIN: "1234",
+  JUMLAH: 148
+};
