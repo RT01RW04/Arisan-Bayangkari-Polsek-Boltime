@@ -91,6 +91,11 @@
       <button class="btn" id="btnSimpanAbsen">Simpan Kehadiran & Iuran</button>
     </div>
     <div class="card">
+      <h3>👤 Pengurus Bayangkari</h3>
+      <p class="muted">Ketua &amp; Wakil Ketua — diatur oleh pengelola.</p>
+      <div class="pejabat-grid" id="pejabatGrid"><div class="empty">Memuat…</div></div>
+    </div>
+    <div class="card">
       <h3>🏆 Penerima Arisan</h3>
       <p class="muted">Pengundian setiap pertemuan tanggal 20.</p>
       <div class="hero gold" style="margin:10px 0 0">
@@ -105,6 +110,16 @@
   <section class="page" id="page-data" data-title="Data Diri">
     <div class="large-title"><h2>Data Diri</h2><p>Lengkapi data Anda — tersimpan otomatis ke sistem</p></div>
     <div class="card">
+      <div class="photo-row">
+        <img class="avatar" id="fotoPreview" src="icons/icon-192.png" alt="Foto">
+        <div class="btns">
+          <button class="btn small secondary" id="fotoSelfie" type="button">📷 Ambil Foto Selfie</button>
+          <button class="btn small secondary" id="fotoGaleri" type="button">🖼 Pilih dari Galeri</button>
+          <button class="btn small danger" id="fotoHapus" type="button">Hapus Foto</button>
+          <input type="file" id="fotoSelfieFile" accept="image/*" capture="user" hidden>
+          <input type="file" id="fotoGaleriFile" accept="image/*" hidden>
+        </div>
+      </div>
       <div class="field"><label for="dNo">No. Anggota</label><input id="dNo" readonly></div>
       <div class="field"><label for="dNama">Nama Lengkap *</label><input id="dNama" placeholder="Nama lengkap"></div>
       <div class="field"><label for="dPangkat">Pangkat / Golongan</label><input id="dPangkat" placeholder="Contoh: Bripka / III-a"></div>
@@ -131,7 +146,7 @@
   <section class="page" id="page-profil" data-title="Profil">
     <div class="large-title"><h2>Profil</h2><p>Pengaturan akun & informasi</p></div>
     <div class="card" style="display:flex;gap:13px;align-items:center">
-      <img src="icons/icon-192.png" alt="" style="width:56px;height:56px;border-radius:14px">
+      <img id="profilFoto" class="avatar sm" src="icons/icon-192.png" alt="">
       <div>
         <div style="font-weight:700;font-size:16px" id="profilNama">—</div>
         <div class="muted" id="profilNo">Anggota no. —</div>

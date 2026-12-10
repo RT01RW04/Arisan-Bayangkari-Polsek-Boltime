@@ -15,7 +15,7 @@ window.API = (function () {
   function blankMembers() {
     var n = (CONFIG && CONFIG.JUMLAH) || 148, arr = [];
     for (var i = 1; i <= n; i++) {
-      arr.push({ no: i, nama: "", pangkat: "", nrp: "", jabatan: "", hp: "", alamat: "", ket: "", pin: "" });
+      arr.push({ no: i, nama: "", pangkat: "", nrp: "", jabatan: "", hp: "", alamat: "", ket: "", foto: "", pin: "" });
     }
     return arr;
   }
@@ -184,7 +184,7 @@ window.API = (function () {
     return new Promise(function (resolve) {
       var db = loadDB();
       var m = db.members[Number(no) - 1];
-      ["nama", "pangkat", "nrp", "jabatan", "hp", "alamat", "ket"].forEach(function (k) {
+      ["nama", "pangkat", "nrp", "jabatan", "hp", "alamat", "ket", "foto"].forEach(function (k) {
         if (fields[k] !== undefined) m[k] = String(fields[k]).trim();
       });
       saveDB(db);
@@ -399,6 +399,43 @@ window.API = (function () {
     return "ARS-" + String(no).padStart(3, "0") + "-" + String(y).slice(2) + String(m).padStart(2, "0");
   }
 
+  /* ---- pengurus (ketua & wakil ketua) — foto & nama diatur pengelola ---- */
+  function blankPejabat() {
+    return [
+      { jabatan: "Ketua Bayangkari", nama: "", foto: "" },
+      { jabatan: "Wakil Ketua Bayangkari", nama: "", foto: "" }
+    ];
+  }
+  function normPejabat(list) {
+    var out = (list && list.length ? list : blankPejabat()).map(function (x, i) {
+      return {
+        jabatan: String((x && x.jabatan) || blankPejabat()[i] ? (x && x.jabatan) || blankPejabat()[i].jabatan : ""),
+        nama: String((x && x.nama) || ""),
+        foto: String((x && x.foto) || "")
+      };
+    });
+    return out;
+  }
+  function getPejabat() {
+    if (isServer()) return call("get_pejabat", {}).then(function (d) { return normPejabat(d.pejabat); });
+    return new Promise(function (resolve) {
+      var db = loadDB();
+      resolve(normPejabat(db.meta.pejabat));
+    });
+  }
+  function setPejabat(list) {
+    return adminGuard().then(function () {
+      var clean = normPejabat(list);
+      if (isServer()) return call("set_pejabat", { pejabat: clean });
+      return new Promise(function (resolve) {
+        var db = loadDB();
+        db.meta.pejabat = clean;
+        saveDB(db);
+        resolve({ ok: true });
+      });
+    });
+  }
+
   function getSettings() {
     if (isServer()) return call("get_settings");
     return new Promise(function (resolve) {
@@ -432,6 +469,7 @@ window.API = (function () {
     changePin: changePin,
     getMembers: getMembers, upsertMember: upsertMember,
     adminSetStatus: adminSetStatus, markAllHadir: markAllHadir, setDraw: setDraw,
+    getPejabat: getPejabat, setPejabat: setPejabat,
     getSettings: getSettings, setSettings: setSettings,
     paymentSettings: paymentSettings, effectiveDues: effectiveDues, billingCode: billingCode,
     ping: ping

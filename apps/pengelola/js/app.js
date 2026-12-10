@@ -25,6 +25,7 @@
     bindAbsen();
     bindAnggota();
     bindUndian();
+    bindPejabat();
     bindAtur();
   }
 
@@ -311,12 +312,17 @@
   }
   function openMember(no) {
     var m = state.members[no - 1] || { no: no };
+    var mbFoto = m.foto || "";
     var wrap = $("#detailWrap");
     wrap.innerHTML =
       '<div class="detail-sheet">' +
       '<div class="detail-handle"></div>' +
       '<div class="detail-title">Ubah Data Anggota</div>' +
       '<div class="detail-sub">Nomor anggota ' + no + "</div>" +
+      '<div class="photo-row"><img class="avatar sm" id="mbImg" src="' + (mbFoto || "icons/icon-192.png") + '" alt="">' +
+      '<div class="btns"><button class="btn small secondary" id="mbFotoBtn" type="button">📷 Ganti Foto</button>' +
+      '<button class="btn small danger" id="mbFotoHapus" type="button">Hapus Foto</button>' +
+      '<input type="file" id="mbFotoFile" accept="image/*" hidden></div></div>' +
       '<div class="field"><label for="mbNama">Nama Lengkap *</label><input id="mbNama" value="' + UI.esc(m.nama || "") + '"></div>' +
       '<div class="grid2">' +
       '<div class="field"><label for="mbPangkat">Pangkat / Gol.</label><input id="mbPangkat" value="' + UI.esc(m.pangkat || "") + '"></div>' +
@@ -329,6 +335,17 @@
       '<button class="btn secondary" id="mbBatal">Batal</button></div>' +
       "</div>";
     wrap.classList.add("show");
+    $("#mbFotoBtn").onclick = function () { $("#mbFotoFile").click(); };
+    $("#mbFotoHapus").onclick = function () { mbFoto = ""; $("#mbImg").src = "icons/icon-192.png"; };
+    $("#mbFotoFile").onchange = function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      UI.compressImage(f, 320, function (uri) {
+        if (!uri) return UI.toast("Gambar tidak bisa dibaca.", "err");
+        mbFoto = uri; $("#mbImg").src = uri;
+      });
+      e.target.value = "";
+    };
     $("#mbBatal").onclick = function () { wrap.classList.remove("show"); };
     wrap.onclick = function (e) { if (e.target === wrap) wrap.classList.remove("show"); };
     $("#mbSimpan").onclick = function () {
@@ -337,7 +354,8 @@
       UI.busy(true);
       API.upsertMember(no, {
         nama: nama, pangkat: $("#mbPangkat").value.trim(), nrp: $("#mbNrp").value.trim(),
-        jabatan: $("#mbJabatan").value.trim(), hp: $("#mbHp").value.trim(), alamat: $("#mbAlamat").value.trim()
+        jabatan: $("#mbJabatan").value.trim(), hp: $("#mbHp").value.trim(), alamat: $("#mbAlamat").value.trim(),
+        foto: mbFoto
       }).then(function () {
         UI.busy(false);
         wrap.classList.remove("show");
@@ -454,6 +472,60 @@
       });
   }
 
+  /* ---------------- pengurus (ketua & wakil ketua) ---------------- */
+  var pejabatDraft = [];
+  function renderPejabatEdit() {
+    var wrap = $("#pejabatEdit");
+    wrap.innerHTML = pejabatDraft.map(function (x, i) {
+      return '<div class="pejabat-edit">' +
+        '<img class="avatar sm" id="pjImg' + i + '" src="' + (x.foto || "icons/icon-192.png") + '" alt="">' +
+        '<div class="grow">' +
+        '<div class="field"><label for="pjJab' + i + '">Jabatan</label><input id="pjJab' + i + '" value="' + UI.esc(x.jabatan) + '"></div>' +
+        '<div class="field"><label for="pjNama' + i + '">Nama</label><input id="pjNama' + i + '" value="' + UI.esc(x.nama) + '" placeholder="Nama lengkap"></div>' +
+        '<div class="btn-row"><button class="btn small secondary" data-pjfoto="' + i + '" type="button">📷 Foto</button>' +
+        '<button class="btn small danger" data-pjhapus="' + i + '" type="button">Hapus Foto</button></div>' +
+        '</div></div>';
+    }).join("");
+    $$("#pejabatEdit [data-pjfoto]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var i = Number(b.dataset.pjfoto);
+        var inp = document.createElement("input");
+        inp.type = "file"; inp.accept = "image/*";
+        inp.onchange = function () {
+          var f = inp.files && inp.files[0];
+          if (!f) return;
+          UI.compressImage(f, 320, function (uri) {
+            if (!uri) return UI.toast("Gambar tidak bisa dibaca.", "err");
+            pejabatDraft[i].foto = uri;
+            $("#pjImg" + i).src = uri;
+          });
+        };
+        inp.click();
+      });
+    });
+    $$("#pejabatEdit [data-pjhapus]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var i = Number(b.dataset.pjhapus);
+        pejabatDraft[i].foto = "";
+        $("#pjImg" + i).src = "icons/icon-192.png";
+      });
+    });
+  }
+  function bindPejabat() {
+    $("#btnSimpanPejabat").onclick = function () {
+      pejabatDraft.forEach(function (x, i) {
+        x.jabatan = ($("#pjJab" + i).value || "").trim() || x.jabatan;
+        x.nama = ($("#pjNama" + i).value || "").trim();
+      });
+      UI.busy(true);
+      API.setPejabat(pejabatDraft).then(function () {
+        UI.busy(false);
+        try { localStorage.setItem("bbs_pejabat_v1", JSON.stringify({ t: Date.now(), list: pejabatDraft })); } catch (e) {}
+        UI.toast("Pengurus tersimpan — tampil di dasbor anggota ✔");
+      }).catch(function (e) { UI.busy(false); UI.toast(e.message || "Gagal", "err"); });
+    };
+  }
+
   /* ---------------- pengaturan ---------------- */
   function bindAtur() {
     /* ---- pembayaran arisan: nominal, QRIS, rekening ---- */
@@ -552,6 +624,10 @@
   function renderAtur() {
     var p = UI.periodeKini();
     $("#payPeriode").textContent = p.label;
+    API.getPejabat().then(function (list) {
+      pejabatDraft = list;
+      renderPejabatEdit();
+    }).catch(function () {});
     UI.busy(true);
     API.getSettings().then(function (d) {
       UI.busy(false);
@@ -583,25 +659,7 @@
     $("#aturServer").textContent = url ? (url.slice(0, 40) + (url.length > 40 ? "…" : "")) : "belum diatur";
   }
 
-  /* kompres gambar (maks. sisi terpanjang = max) menjadi data URI */
-  function compressImage(file, max, cb) {
-    var img = new Image();
-    var url = URL.createObjectURL(file);
-    img.onload = function () {
-      var scale = Math.min(1, max / Math.max(img.width, img.height));
-      var w = Math.max(1, Math.round(img.width * scale)), h = Math.max(1, Math.round(img.height * scale));
-      var cv = document.createElement("canvas");
-      cv.width = w; cv.height = h;
-      cv.getContext("2d").drawImage(img, 0, 0, w, h);
-      URL.revokeObjectURL(url);
-      var uri = "";
-      try { uri = cv.toDataURL("image/png"); } catch (e) { return cb(null); }
-      if (uri.length > 45000) { try { uri = cv.toDataURL("image/jpeg", 0.85); } catch (e) {} }
-      cb(uri);
-    };
-    img.onerror = function () { URL.revokeObjectURL(url); cb(null); };
-    img.src = url;
-  }
+  var compressImage = UI.compressImage;
   function downloadCSV(name, text, mime) {
     var blob = new Blob(["\ufeff" + text], { type: mime || "text/csv;charset=utf-8" });
     var a = document.createElement("a");

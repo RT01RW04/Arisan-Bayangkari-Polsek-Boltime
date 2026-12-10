@@ -383,3 +383,17 @@ body.busy .busy-veil { display: flex; }
 .qris-img{width:min(230px,70vw);display:block;margin:10px auto;border-radius:14px;border:1px solid #e3e9f1;box-shadow:0 4px 14px rgba(16,24,40,.12)}
 .qris-thumb{width:72px;height:72px;object-fit:contain;border-radius:10px;border:1px solid #e3e9f1;background:#fff}
 .billing-code{font-family:"SF Mono",ui-monospace,monospace;font-size:19px;font-weight:800;letter-spacing:1.5px;color:var(--accent,#12305a)}
+
+
+/* ---- foto & pengurus ---- */
+.avatar{width:84px;height:84px;border-radius:50%;object-fit:cover;background:#e8edf4;border:2px solid #dfe7f1;display:block}
+.avatar.sm{width:52px;height:52px}
+.photo-row{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.photo-row .btns{display:flex;flex-direction:column;gap:7px;flex:1}
+.pejabat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.pejabat-item{text-align:center;background:#f7fafd;border:1px solid #e3eaf3;border-radius:14px;padding:14px 8px}
+.pejabat-item .avatar{margin:0 auto 8px}
+.pejabat-item .pj{font-size:10.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#8a93a3}
+.pejabat-item .nm{font-size:13.5px;font-weight:700;color:var(--accent,#12305a);margin-top:2px;line-height:1.3}
+.pejabat-edit{border:1px solid #e3eaf3;border-radius:14px;padding:12px;margin:10px 0;display:flex;gap:12px;align-items:flex-start}
+.pejabat-edit .grow{flex:1}

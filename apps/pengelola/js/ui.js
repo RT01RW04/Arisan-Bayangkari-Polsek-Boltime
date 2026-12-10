@@ -227,7 +227,28 @@ window.UI = (function () {
     } else fallback();
   }
 
+  /* ---------- kompres gambar (maks. sisi terpanjang = max px) ---------- */
+  function compressImage(file, max, cb) {
+    var img = new Image();
+    var url = URL.createObjectURL(file);
+    img.onload = function () {
+      var scale = Math.min(1, max / Math.max(img.width, img.height));
+      var w = Math.max(1, Math.round(img.width * scale)), h = Math.max(1, Math.round(img.height * scale));
+      var cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      cv.getContext("2d").drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      var uri = "";
+      try { uri = cv.toDataURL("image/jpeg", 0.82); } catch (e) { return cb(null); }
+      if (uri.length > 45000) { try { uri = cv.toDataURL("image/jpeg", 0.62); } catch (e) {} }
+      cb(uri);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); cb(null); };
+    img.src = url;
+  }
+
   return {
+    compressImage: compressImage,
     platform: platform, isIOS: isIOS, isAndroid: isAndroid,
     esc: esc, $: $, $all: $all, el: el,
     fmtRp: fmtRp, BULAN: BULAN, SINGKAT: SINGKAT,

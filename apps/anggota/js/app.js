@@ -99,6 +99,10 @@
       }).then(function () {
         UI.busy(false);
         UI.toast("Kehadiran tersimpan ✔");
+        // tampilan optimistis: hero langsung berbalik sebelum data server tiba
+        $("#heroStatus").textContent = UI.statusLabel(state.myStatus);
+        $("#heroSub").textContent = "Absen Anda untuk periode ini sudah tercatat.";
+        $("#heroAbsen").className = "hero gold";
         renderBeranda();
       }).catch(function (e) {
         UI.busy(false);
@@ -154,9 +158,33 @@
       var dr = d.draw || {};
       $("#undianNama").textContent = dr.nama || "Belum ditentukan";
       $("#undianNote").textContent = dr.note || "";
+      renderPejabat();
     }).catch(function (e) {
       UI.busy(false);
       UI.toast(e.message || "Gagal memuat data", "err");
+    });
+  }
+
+  /* ---------------- pengurus (ketua & wakil ketua) ---------------- */
+  function renderPejabat() {
+    var wrap = $("#pejabatGrid");
+    if (!wrap) return;
+    function paint(list) {
+      wrap.innerHTML = (list || []).map(function (x) {
+        return '<div class="pejabat-item">' +
+          '<img class="avatar" src="' + (x.foto || "icons/icon-192.png") + '" alt="">' +
+          '<div class="pj">' + UI.esc(x.jabatan || "-") + "</div>" +
+          '<div class="nm">' + (x.nama ? UI.esc(x.nama) : "<i>Belum diatur</i>") + "</div></div>";
+      }).join("");
+    }
+    var cached = null;
+    try { cached = JSON.parse(localStorage.getItem("bbs_pejabat_v1") || "null"); } catch (e) {}
+    if (cached && cached.list && cached.list.length) paint(cached.list);
+    API.getPejabat().then(function (list) {
+      paint(list);
+      try { localStorage.setItem("bbs_pejabat_v1", JSON.stringify({ t: Date.now(), list: list })); } catch (e) {}
+    }).catch(function () {
+      if (!cached) wrap.innerHTML = '<div class="empty">Belum bisa memuat pengurus.</div>';
     });
   }
 
@@ -202,7 +230,31 @@
   }
 
   /* ---------------- data diri ---------------- */
+  var fotoDraft = "";
+  function paintFoto() {
+    var img = $("#fotoPreview");
+    if (img) img.src = fotoDraft || "icons/icon-192.png";
+    var pf = $("#profilFoto");
+    if (pf) pf.src = fotoDraft || "icons/icon-192.png";
+  }
   function bindData() {
+    function setFoto(file) {
+      if (!file) return;
+      UI.compressImage(file, 320, function (uri) {
+        if (!uri) return UI.toast("Gambar tidak bisa dibaca.", "err");
+        fotoDraft = uri;
+        paintFoto();
+        UI.toast("Foto siap disimpan — ketuk Simpan Data Diri.");
+      });
+    }
+    $("#fotoSelfie").onclick = function () { $("#fotoSelfieFile").click(); };
+    $("#fotoGaleri").onclick = function () { $("#fotoGaleriFile").click(); };
+    $("#fotoHapus").onclick = function () {
+      fotoDraft = ""; paintFoto();
+      UI.toast("Foto dihapus (belum disimpan).");
+    };
+    $("#fotoSelfieFile").onchange = function (e) { setFoto(e.target.files && e.target.files[0]); e.target.value = ""; };
+    $("#fotoGaleriFile").onchange = function (e) { setFoto(e.target.files && e.target.files[0]); e.target.value = ""; };
     $("#btnSimpanData").onclick = function () {
       var nama = $("#dNama").value.trim();
       if (!nama) return UI.toast("Nama lengkap wajib diisi.", "err");
@@ -213,12 +265,14 @@
         nrp: $("#dNrp").value.trim(),
         jabatan: $("#dJabatan").value.trim(),
         hp: $("#dHp").value.trim(),
-        alamat: $("#dAlamat").value.trim()
+        alamat: $("#dAlamat").value.trim(),
+        foto: fotoDraft
       }).then(function (m) {
         UI.busy(false);
         state.profile = m;
         state.user.nama = m.nama;
         $("#profilNama").textContent = m.nama;
+        paintFoto();
         UI.toast("Data diri tersimpan ✔");
       }).catch(function (e) {
         UI.busy(false);
@@ -232,6 +286,8 @@
     API.getProfile(state.user.id).then(function (m) {
       UI.busy(false);
       state.profile = m;
+      fotoDraft = m.foto || "";
+      paintFoto();
       $("#dNama").value = m.nama || "";
       $("#dPangkat").value = m.pangkat || "";
       $("#dNrp").value = m.nrp || "";

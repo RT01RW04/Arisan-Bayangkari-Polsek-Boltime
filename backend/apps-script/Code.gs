@@ -109,6 +109,19 @@ function payment_() {
   };
 }
 
+/* Pengurus Bayangkari (Ketua & Wakil Ketua) — foto disimpan per baris */
+function pejabat_() {
+  var s = getSettings_();
+  var meta = [];
+  try { meta = JSON.parse(s.pejabat_meta || "[]"); } catch (e) { meta = []; }
+  if (!meta.length) {
+    meta = [{ jabatan: "Ketua Bayangkari", nama: "" }, { jabatan: "Wakil Ketua Bayangkari", nama: "" }];
+  }
+  return meta.map(function (x, i) {
+    return { jabatan: (x && x.jabatan) || "", nama: (x && x.nama) || "", foto: s["pejabat_foto_" + i] || "" };
+  });
+}
+
 function setSettingKV_(k, v) {
   var s4 = sheet_("PENGATURAN");
   var v4 = s4.getDataRange().getValues();
@@ -123,9 +136,12 @@ function members_() {
   var out = [];
   for (var i = 1; i < v.length; i++) {
     if (v[i][0] === "" || v[i][0] == null) continue;
+    var no = Number(v[i][0]);
+    if (!isFinite(no) || no < 1) continue; // lewati baris judul/header template
     out.push({
-      no: Number(v[i][0]), nama: v[i][1] || "", pangkat: v[i][2] || "", nrp: String(v[i][3] || ""),
-      jabatan: v[i][4] || "", hp: String(v[i][5] || ""), alamat: v[i][6] || "", ket: v[i][7] || ""
+      no: no, nama: v[i][1] || "", pangkat: v[i][2] || "", nrp: String(v[i][3] || ""),
+      jabatan: v[i][4] || "", hp: String(v[i][5] || ""), alamat: v[i][6] || "", ket: v[i][7] || "",
+      foto: String(v[i][8] || "")
     });
   }
   return out;
@@ -189,8 +205,10 @@ function readStatus_(y, m) {
   var v = s.getDataRange().getValues();
   var recs = {};
   for (var i = 1; i < v.length; i++) {
+    var no = Number(v[i][0]);
+    if (!isFinite(no) || no < 1) continue; // lewati baris judul/header template
     var st = v[i][1 + m] || "";
-    if (st) recs[String(v[i][0])] = { status: st };
+    if (st) recs[String(no)] = { status: st };
   }
   // gabungkan info iuran
   var iv = iuranSheet_(y).getDataRange().getValues();
@@ -219,7 +237,8 @@ function writeStatus_(y, m, no, data, oleh) {
       row = s.getLastRow() + 1;
       s.getRange(row, 1, 1, 2).setValues([[Number(no), nama]]);
     }
-    s.getRange(row, 1 + m).setValue(data.status || "");
+    // kolom bulan: Jan = kolom C (3) s.d. Des = kolom N (14) → 2 + m
+    s.getRange(row, 2 + m).setValue(data.status || "");
 
     // 2) baris iuran (satu baris per anggota per bulan)
     var is = iuranSheet_(y);
@@ -324,11 +343,11 @@ function doPost(e) {
           var s = sheet_("DATA ANGGOTA");
           var f = p.fields || {};
           var line = [Number(p.no), f.nama || "", f.pangkat || "", f.nrp || "",
-            f.jabatan || "", f.hp || "", f.alamat || "", f.ket || ""];
-          s.getRange(r, 1, 1, 8).setValues([line]);
+            f.jabatan || "", f.hp || "", f.alamat || "", f.ket || "", f.foto || ""];
+          s.getRange(r, 1, 1, 9).setValues([line]);
           cacheClear_();
           return ok_({
-            member: { no: Number(p.no), nama: line[1], pangkat: line[2], nrp: line[3], jabatan: line[4], hp: line[5], alamat: line[6], ket: line[7] }
+            member: { no: Number(p.no), nama: line[1], pangkat: line[2], nrp: line[3], jabatan: line[4], hp: line[5], alamat: line[6], ket: line[7], foto: line[8] }
           });
         });
       }
@@ -381,9 +400,9 @@ function doPost(e) {
           var r3 = findMemberRow_(p.no);
           var f3 = p.fields || {};
           var line3 = [Number(p.no), f3.nama || "", f3.pangkat || "", f3.nrp || "",
-            f3.jabatan || "", f3.hp || "", f3.alamat || "", f3.ket || ""];
-          if (r3 > 0) s3.getRange(r3, 1, 1, 8).setValues([line3]);
-          else s3.getRange(s3.getLastRow() + 1, 1, 1, 8).setValues([line3]);
+            f3.jabatan || "", f3.hp || "", f3.alamat || "", f3.ket || "", f3.foto || ""];
+          if (r3 > 0) s3.getRange(r3, 1, 1, 9).setValues([line3]);
+          else s3.getRange(s3.getLastRow() + 1, 1, 1, 9).setValues([line3]);
           cacheClear_();
           return ok_();
         });
@@ -445,6 +464,27 @@ function doPost(e) {
             }
           }
           return err_("Akun tidak ditemukan");
+        });
+      }
+
+      case "get_pejabat": {
+        requireUser_(p, null);
+        return ok_({ pejabat: pejabat_() });
+      }
+
+      case "set_pejabat": {
+        requireAdmin_(p);
+        return lock_(function () {
+          var list = p.pejabat || [];
+          var meta = list.map(function (x) {
+            return { jabatan: (x && x.jabatan) || "", nama: (x && x.nama) || "" };
+          });
+          setSettingKV_("pejabat_meta", JSON.stringify(meta));
+          list.forEach(function (x, i) {
+            setSettingKV_("pejabat_foto_" + i, String((x && x.foto) || ""));
+          });
+          cacheClear_();
+          return ok_();
         });
       }
 
