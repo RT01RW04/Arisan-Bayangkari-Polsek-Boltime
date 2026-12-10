@@ -9,5 +9,6 @@ window.CONFIG = {
   // Harus sama dengan nilai APP_SECRET pada tab PENGATURAN di Google Sheet.
   APP_SECRET: "BOLTIME-ARISAN-2026",
   DEFAULT_PIN: "1234",
-  JUMLAH: 148
+  JUMLAH: 148,
+  VER: "v2026.12.11"
 };

@@ -10,8 +10,16 @@
   function boot() {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js").catch(function () {});
+      var hadCtrl = !!navigator.serviceWorker.controller, reloaded = false;
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        if (!hadCtrl) { hadCtrl = true; return; }
+        if (reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
     }
     var s = API.session();
+    if (s && API.isServer() && !s.token) { API.logout(); s = null; }
     if (s && s.role === "anggota") {
       enterApp(s);
     } else {
@@ -31,7 +39,8 @@
   }
   function updateModeInfo() {
     var url = API.serverUrl();
-    $("#modeInfo").textContent = "Mode: " + (url ? "server Google Sheet" : "lokal (data di HP ini)");
+    $("#modeInfo").textContent = "Mode: " + (url ? "server Google Sheet" : "lokal (data di HP ini)") +
+      " · v" + ((window.CONFIG && CONFIG.VER) || "?");
     $("#serverUrl").value = url || "";
   }
   function bindAuth() {
@@ -142,7 +151,8 @@
       paintSeg();
       $("#ketSaya").value = me.note || "";
       $("#lunasSaya").checked = me.paid === "Y";
-      $("#iuranInfo").textContent = "Nominal: " + UI.fmtRp(me.dues != null ? me.dues : state.duesDefault) +
+      var nominalSaya = (me.dues != null && Number(me.dues) > 0) ? Number(me.dues) : state.duesDefault;
+      $("#iuranInfo").textContent = "Nominal: " + UI.fmtRp(nominalSaya) +
         " · " + (me.paid === "Y" ? "sudah dibayar ✓" : "belum dibayar");
       var hero = $("#heroAbsen");
       if (state.myStatus) {

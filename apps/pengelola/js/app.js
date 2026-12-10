@@ -15,9 +15,17 @@
   function boot() {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js").catch(function () {});
+      var hadCtrl = !!navigator.serviceWorker.controller, reloaded = false;
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        if (!hadCtrl) { hadCtrl = true; return; }
+        if (reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
     }
     injectStyles();
     var s = API.session();
+    if (s && API.isServer() && !s.token) { API.logout(); s = null; }
     if (s && s.role === "pengelola") enterApp(s);
     else showAuth();
     bindAuth();
@@ -695,7 +703,7 @@
         UI.toast("Gagal memuat pengaturan — periksa koneksi sebelum menyimpan.", "err");
       }
     });
-    $("#aturMode").textContent = API.isServer() ? "server Google Sheet" : "lokal";
+    $("#aturMode").textContent = (API.isServer() ? "server Google Sheet" : "lokal") + " · v" + ((window.CONFIG && CONFIG.VER) || "?");
     var url = API.serverUrl();
     $("#aturServer").textContent = url ? (url.slice(0, 40) + (url.length > 40 ? "…" : "")) : "belum diatur";
   }
