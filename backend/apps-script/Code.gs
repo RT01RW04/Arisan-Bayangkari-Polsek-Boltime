@@ -136,7 +136,7 @@ function setSettingKV_(k, v) {
   for (var i = 1; i < v4.length; i++) {
     if (String(v4[i][0]) === String(k)) { s4.getRange(i + 1, 2).setValue(v); return; }
   }
-  s4.getRange(s4.getLastRow() + 1, 1, 2).setValues([[k, v]]);
+  s4.getRange(s4.getLastRow() + 1, 1, 1, 2).setValues([[k, v]]);
 }
 
 function members_() {
