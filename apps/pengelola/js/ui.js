@@ -228,7 +228,7 @@ window.UI = (function () {
   }
 
   /* ---------- kompres gambar (maks. sisi terpanjang = max px) ---------- */
-  function compressImage(file, max, cb) {
+  function compressImage(file, max, cb, q) {
     var img = new Image();
     var url = URL.createObjectURL(file);
     img.onload = function () {
@@ -239,8 +239,8 @@ window.UI = (function () {
       cv.getContext("2d").drawImage(img, 0, 0, w, h);
       URL.revokeObjectURL(url);
       var uri = "";
-      try { uri = cv.toDataURL("image/jpeg", 0.82); } catch (e) { return cb(null); }
-      if (uri.length > 45000) { try { uri = cv.toDataURL("image/jpeg", 0.62); } catch (e) {} }
+      try { uri = cv.toDataURL("image/jpeg", q == null ? 0.72 : q); } catch (e) { return cb(null); }
+      if (uri.length > 45000) { try { uri = cv.toDataURL("image/jpeg", q == null ? 0.55 : Math.max(0.5, q - 0.2)); } catch (e) {} }
       cb(uri);
     };
     img.onerror = function () { URL.revokeObjectURL(url); cb(null); };

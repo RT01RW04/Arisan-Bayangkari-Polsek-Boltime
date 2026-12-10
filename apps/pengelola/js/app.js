@@ -358,7 +358,7 @@
     $("#mbFotoFile").onchange = function (e) {
       var f = e.target.files && e.target.files[0];
       if (!f) return;
-      UI.compressImage(f, 320, function (uri) {
+      UI.compressImage(f, 240, function (uri) {
         if (!uri) return UI.toast("Gambar tidak bisa dibaca.", "err");
         mbFoto = uri; mbHapus = false; $("#mbImg").src = uri;
       });
@@ -512,7 +512,7 @@
         inp.onchange = function () {
           var f = inp.files && inp.files[0];
           if (!f) return;
-          UI.compressImage(f, 320, function (uri) {
+          UI.compressImage(f, 240, function (uri) {
             if (!uri) return UI.toast("Gambar tidak bisa dibaca.", "err");
             pejabatDraft[i].foto = uri;
             pejabatDraft[i].hapus_foto = false;
@@ -569,7 +569,7 @@
         $("#qrisThumb").src = uri;
         $("#qrisThumb").style.display = "block";
         $("#qrisStatus").textContent = "Gambar QRIS siap disimpan (" + Math.round(uri.length / 1024) + " KB).";
-      });
+      }, 0.85);
       e.target.value = "";
     };
     $("#btnSimpanBayar").onclick = function () {

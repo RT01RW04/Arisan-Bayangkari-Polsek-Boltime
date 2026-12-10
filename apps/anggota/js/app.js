@@ -268,7 +268,7 @@
   function bindData() {
     function setFoto(file) {
       if (!file) return;
-      UI.compressImage(file, 320, function (uri) {
+      UI.compressImage(file, 240, function (uri) {
         if (!uri) return UI.toast("Gambar tidak bisa dibaca.", "err");
         fotoDraft = uri;
         paintFoto();
