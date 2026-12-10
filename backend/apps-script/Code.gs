@@ -120,8 +120,34 @@ function payment_() {
     dues_override: ov,
     qris_image: s.qris_image || "",
     qris_note: s.qris_note || "",
-    banks: banks
+    banks: banks,
+    pengumuman: s.pengumuman || "",
+    pengumuman_ts: s.pengumuman_ts || ""
   };
+}
+
+/* Semua undian 1 tahun — dibaca sekali dari 1 sheet (jauh lebih cepat dari get_year) */
+function readDrawsYear_(y) {
+  var key = "dry_" + y;
+  var hit = cacheGet_(key);
+  if (hit) return hit;
+  var s = drawSheet_();
+  var v = s.getDataRange().getValues();
+  var out = {};
+  for (var i = 1; i < v.length; i++) {
+    if (Number(v[i][0]) === Number(y)) {
+      var mm = UI_BULAN_INDEX_(v[i][1]);
+      if (mm > 0) out[y + "-" + ("0" + mm).slice(-2)] = {
+        no: Number(v[i][7] || 0), nama: v[i][6] || "", note: v[i][8] || ""
+      };
+    }
+  }
+  cachePut_(key, out, 300);
+  return out;
+}
+function UI_BULAN_INDEX_(namaBulan) {
+  for (var i = 1; i <= 12; i++) if (UI_BULAN_(i) === namaBulan) return i;
+  return 0;
 }
 
 /* Versi ringan untuk get_period (tanpa gambar QRIS ~45KB — dimuat terpisah saat perlu) */
@@ -498,6 +524,11 @@ function doPost(e) {
         return ok_();
       }
 
+      case "get_draws": {
+        requireUser_(p, null);
+        return ok_({ draws: readDrawsYear_(p.y) });
+      }
+
       case "set_pin": {
         // Pengelola boleh reset PIN anggota lain (kirim "no").
         // Ganti PIN sendiri: kirim old_token + new_pin tanpa "no".
@@ -595,6 +626,12 @@ function doPost(e) {
           }
           if (p.banks !== undefined && (p.banks || []).some(function (b) { return b && (b.name || b.no || b.owner); })) {
             setSettingKV_("banks", JSON.stringify(p.banks || []));
+          }
+          if (p.pengumuman_clear === true) {
+            setSettingKV_("pengumuman", "");
+          } else if (p.pengumuman !== undefined && String(p.pengumuman || "") !== "") {
+            setSettingKV_("pengumuman", String(p.pengumuman));
+            setSettingKV_("pengumuman_ts", new Date().toISOString());
           }
           cacheClear_();
           return ok_();

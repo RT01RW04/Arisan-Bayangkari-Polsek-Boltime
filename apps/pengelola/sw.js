@@ -1,5 +1,5 @@
 /* Service worker — cache shell aplikasi agar bisa dipakai offline */
-var CACHE = "bbs-pengelola-v3";
+var CACHE = "bbs-pengelola-v4";
 var ASSETS = [
   "./",
   "./index.html",
@@ -47,4 +47,26 @@ self.addEventListener("fetch", function (e) {
       return hit || net;
     })
   );
+});
+
+/* ===== Pengingat H-2 (2 hari sebelum tgl 20): periodic sync + klik notifikasi ===== */
+function kirimNotifPengingat_() {
+  var tgl = new Date().getDate();
+  if (tgl < 18 || tgl > 20) return Promise.resolve();
+  var pesan = tgl === 20 ? "Hari ini pertemuan arisan rutin tanggal 20 — sampai jumpa!"
+    : (tgl === 19 ? "Besok pertemuan arisan rutin tanggal 20. Siapkan iuran & kode billing Anda."
+                  : "2 hari lagi pertemuan arisan rutin tanggal 20. Jangan lupa hadir!");
+  return self.registration.showNotification("Pengingat Arisan Bayangkari", {
+    body: pesan, icon: "icons/icon-192.png", badge: "icons/icon-192.png", tag: "pengingat-arisan"
+  });
+}
+self.addEventListener("periodicsync", function (e) {
+  if (e.tag === "pengingat-arisan") e.waitUntil(kirimNotifPengingat_());
+});
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (ws) {
+    for (var i = 0; i < ws.length; i++) if ("focus" in ws[i]) return ws[i].focus();
+    return clients.openWindow("./");
+  }));
 });

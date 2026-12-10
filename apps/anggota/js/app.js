@@ -7,9 +7,52 @@
   var state = { user: null, period: null, profile: null, myStatus: "" };
 
   /* ---------------- bootstrap ---------------- */
+  /* ---- pengingat H-2 & pengumuman pengelola (kartu di dasbor + notifikasi) ---- */
+  var _notifDitanya = false;
+  function paintInfoCards(st) {
+    var wrap = $("#infoCards");
+    if (!wrap) return;
+    var html = "";
+    var tgl = new Date().getDate();
+    if (tgl >= 18 && tgl <= 20) {
+      var pesan = tgl === 20 ? "Hari ini pertemuan arisan rutin tanggal 20 — sampai jumpa!"
+        : (tgl === 19 ? "Besok pertemuan arisan rutin tanggal 20. Siapkan iuran & kode billing Anda."
+                      : "2 hari lagi pertemuan arisan rutin tanggal 20. Jangan lupa hadir!");
+      html += '<div class="card" style="border-left:4px solid #d75e83;background:#fff6f9">' +
+        '<b>⏰ Pengingat Pertemuan</b><p class="muted" style="margin:6px 0 0">' + UI.esc(pesan) + "</p></div>";
+      cekNotif(pesan);
+    }
+    if (st && st.pengumuman) {
+      html += '<div class="card" style="border-left:4px solid #d75e83;background:#fff6f9">' +
+        '<b>📢 Pengumuman dari Pengelola</b><p class="muted" style="margin:6px 0 0">' + UI.esc(st.pengumuman) + "</p></div>";
+    }
+    wrap.innerHTML = html;
+  }
+  function cekNotif(pesan) {
+    try {
+      if (!("Notification" in window)) return;
+      if (Notification.permission === "granted") {
+        if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+          navigator.serviceWorker.ready.then(function (reg) {
+            if (reg.showNotification) reg.showNotification("Pengingat Arisan Bayangkari", { body: pesan, icon: "icons/icon-192.png", tag: "pengingat-arisan" });
+          }).catch(function () {});
+        } else {
+          new Notification("Pengingat Arisan Bayangkari", { body: pesan });
+        }
+      } else if (Notification.permission === "default" && !_notifDitanya) {
+        _notifDitanya = true;
+        Notification.requestPermission();
+      }
+    } catch (e) {}
+  }
+
   function boot() {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js").catch(function () {});
+      navigator.serviceWorker.register("sw.js").then(function (reg) {
+        try {
+          if (reg.periodicSync) reg.periodicSync.register("pengingat-arisan", { minInterval: 86400000 }).catch(function () {});
+        } catch (e) {}
+      }).catch(function () {});
       var hadCtrl = !!navigator.serviceWorker.controller, reloaded = false;
       navigator.serviceWorker.addEventListener("controllerchange", function () {
         if (!hadCtrl) { hadCtrl = true; return; }
@@ -169,6 +212,7 @@
       var dr = d.draw || {};
       $("#undianNama").textContent = dr.nama || "Belum ditentukan";
       $("#undianNote").textContent = dr.note || "";
+      paintInfoCards(d.settings || {});
     }).catch(function (e) {
       UI.busy(false);
       UI.toast(e.message || "Gagal memuat data", "err");

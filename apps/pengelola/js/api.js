@@ -237,6 +237,10 @@ window.API = (function () {
     });
   }
 
+  function getDraws(y) {
+    if (isServer()) return call("get_draws", { y: y }).then(function (d) { return d.draws || {}; });
+    return getYear(y).then(function (d) { return (d && d.draws) || {}; });
+  }
   function getYear(y) {
     if (isServer()) return call("get_year", { y: y });
     return new Promise(function (resolve) {
@@ -474,7 +478,7 @@ window.API = (function () {
     serverUrl: serverUrl, setServerUrl: setServerUrl, isServer: isServer,
     session: session, login: login, logout: logout,
     getProfile: getProfile, saveProfile: saveProfile,
-    getPeriod: getPeriod, submitStatus: submitStatus, getYear: getYear,
+    getPeriod: getPeriod, submitStatus: submitStatus, getYear: getYear, getDraws: getDraws,
     changePin: changePin,
     getMembers: getMembers, getMember: getMember, upsertMember: upsertMember,
     adminSetStatus: adminSetStatus, markAllHadir: markAllHadir, setDraw: setDraw,

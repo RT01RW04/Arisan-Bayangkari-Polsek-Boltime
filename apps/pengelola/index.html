@@ -171,6 +171,20 @@
       <button class="btn" id="btnSimpanBayar">💾 Simpan Pengaturan Pembayaran</button>
       <p class="hint" style="margin-top:10px">Kode billing otomatis per anggota per bulan — contoh: <b class="billing-code" style="font-size:12px">ARS-014-2612</b> (nomor anggota + bulan). Tampil di aplikasi anggota.</p>
     </div>
+    <div class="group-label">Pengumuman & Pengingat</div>
+    <div class="card">
+      <p class="muted">Pengumuman tampil di dasbor aplikasi anggota. Notifikasi pengingat pertemuan tanggal 20 dikirim otomatis setiap H-2 (tanggal 18) di HP yang memasang aplikasi.</p>
+      <div class="field"><label for="pengumumanTeks">Isi Pengumuman</label>
+        <textarea id="pengumumanTeks" rows="3" placeholder="Contoh: Pengingat — pertemuan arisan rutin tanggal 20, pukul 14.00 di Aula Polsek Boltime."></textarea></div>
+      <div class="btn-row">
+        <button class="btn" id="btnKirimPengumuman">📨 Kirim ke Anggota</button>
+        <button class="btn secondary" id="btnPengingatCepat">⏰ Teks Pengingat</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn secondary" id="btnSalinWA">📋 Salin untuk WhatsApp</button>
+        <button class="btn danger" id="btnHapusPengumuman">Hapus</button>
+      </div>
+    </div>
     <div class="group-label">Server & Sinkronisasi</div>
     <div class="list">
       <div class="row"><div class="grow">Mode data</div><div class="val" id="aturMode">lokal</div></div>

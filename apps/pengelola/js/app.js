@@ -14,7 +14,11 @@
   /* ---------------- bootstrap ---------------- */
   function boot() {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js").catch(function () {});
+      navigator.serviceWorker.register("sw.js").then(function (reg) {
+        try {
+          if (reg.periodicSync) reg.periodicSync.register("pengingat-arisan", { minInterval: 86400000 }).catch(function () {});
+        } catch (e) {}
+      }).catch(function () {});
       var hadCtrl = !!navigator.serviceWorker.controller, reloaded = false;
       navigator.serviceWorker.addEventListener("controllerchange", function () {
         if (!hadCtrl) { hadCtrl = true; return; }
@@ -428,11 +432,11 @@
     UI.busy(true);
     var p = UI.periodeKini();
     Promise.all([
-      API.getYear(p.y),
+      API.getDraws(p.y),
       state.members.length ? Promise.resolve() : loadMembers()
     ]).then(function (arr) {
       UI.busy(false);
-      state.draws = (arr[0] && arr[0].draws) || {};
+      state.draws = arr[0] || {};
       var html = "";
       for (var i = 1; i <= 12; i++) {
         var k = p.y + "-" + String(i).padStart(2, "0");
@@ -596,6 +600,53 @@
         renderAtur();
       }).catch(function (e) { UI.busy(false); UI.toast(e.message || "Gagal", "err"); });
     };
+
+    /* ---- pengumuman untuk anggota ---- */
+    var teksPengingat = "⏰ Pengingat: pertemuan arisan rutin tanggal 20 (pukul 14.00 di Aula Polsek Boltime). Mohon hadir tepat waktu & siapkan iuran. Terima kasih.";
+    var btnPgCepat = $("#btnPengingatCepat");
+    if (btnPgCepat) btnPgCepat.onclick = function () {
+      $("#pengumumanTeks").value = teksPengingat;
+      UI.toast("Teks pengingat dimasukkan — tekan 'Kirim ke Anggota'.");
+    };
+    var btnPgKirim = $("#btnKirimPengumuman");
+    if (btnPgKirim) btnPgKirim.onclick = function () {
+      var t = $("#pengumumanTeks").value.trim();
+      if (!t) return UI.toast("Tulis isi pengumuman dulu.", "err");
+      UI.busy(true);
+      API.setSettings({ pengumuman: t }).then(function () {
+        UI.busy(false);
+        UI.toast("Pengumuman terkirim — tampil di dasbor anggota ✔");
+      }).catch(function (e) { UI.busy(false); UI.toast(e.message || "Gagal", "err"); });
+    };
+    var btnPgHapus = $("#btnHapusPengumuman");
+    if (btnPgHapus) btnPgHapus.onclick = function () {
+      UI.busy(true);
+      API.setSettings({ pengumuman_clear: true }).then(function () {
+        UI.busy(false);
+        $("#pengumumanTeks").value = "";
+        UI.toast("Pengumuman dihapus.");
+      }).catch(function (e) { UI.busy(false); UI.toast(e.message || "Gagal", "err"); });
+    };
+    var btnWA = $("#btnSalinWA");
+    if (btnWA) btnWA.onclick = function () {
+      var t = $("#pengumumanTeks").value.trim() || teksPengingat;
+      var teks = "*Arisan Bayangkari Polsek Boltime*\n" + t + "\n\nAplikasi anggota: https://rt01rw04.github.io/Arisan-Bayangkari-Polsek-Boltime/apps/anggota/";
+      function salinManual(x) {
+        var ta = document.createElement("textarea");
+        ta.value = x; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); UI.toast("Teks disalin — tempel di grup WhatsApp ✔"); }
+        catch (e2) { UI.toast("Gagal menyalin — salin manual.", "err"); }
+        ta.remove();
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(teks).then(function () { UI.toast("Teks disalin — tempel di grup WhatsApp ✔"); },
+            function () { salinManual(teks); });
+        } else salinManual(teks);
+      } catch (e) { salinManual(teks); }
+    };
+
     $("#btnTestServer").onclick = function () {
       UI.busy(true);
       API.ping().then(function (d) {
@@ -672,6 +723,7 @@
       var ov = (st.dues_override || {})[p.y + "-" + String(p.m).padStart(2, "0")];
       $("#payDuesNow").value = ov != null && ov !== "" ? ov : "";
       $("#payQrisNote").value = st.qris_note || "";
+      var pgEl = $("#pengumumanTeks"); if (pgEl) pgEl.value = st.pengumuman || "";
       if (st.qris_image) {
         $("#qrisThumb").src = st.qris_image;
         $("#qrisThumb").style.display = "block";
@@ -697,6 +749,7 @@
         state.qrisDraft = st.qris_image || "";
         $("#payDues").value = st.dues_default != null ? st.dues_default : 100000;
         $("#payQrisNote").value = st.qris_note || "";
+      var pgEl = $("#pengumumanTeks"); if (pgEl) pgEl.value = st.pengumuman || "";
         if (st.qris_image) {
           $("#qrisThumb").src = st.qris_image;
           $("#qrisThumb").style.display = "block";
