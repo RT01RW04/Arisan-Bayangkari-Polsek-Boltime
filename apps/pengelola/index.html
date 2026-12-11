@@ -67,23 +67,34 @@
   <!-- Beranda -->
   <section class="page active" id="page-beranda" data-title="Beranda">
     <div class="large-title"><h2>Dashboard</h2><p id="dashPeriode">Periode berjalan</p></div>
-    <div class="hero">
-      <div class="k">Rekap <span id="heroPeriode">—</span></div>
+    <div class="hero" data-drill="semua">
+      <div class="k">Rekap <span id="heroPeriode">—</span> · <span style="opacity:.8">ketuk untuk rincian</span></div>
       <div class="v" id="heroHadir">0 hadir</div>
       <div class="s" id="heroSub">dari 148 anggota terdaftar</div>
     </div>
-    <div class="grid3">
-      <div class="stat-mini"><div class="n" id="stHadir">0</div><div class="l">Hadir</div></div>
-      <div class="stat-mini"><div class="n" id="stIzin">0</div><div class="l">Izin</div></div>
-      <div class="stat-mini"><div class="n" id="stSakit">0</div><div class="l">Sakit</div></div>
-      <div class="stat-mini"><div class="n" id="stTK">0</div><div class="l">TK</div></div>
-      <div class="stat-mini"><div class="n" id="stBelum">0</div><div class="l">Belum</div></div>
-      <div class="stat-mini"><div class="n" id="stLunas">0</div><div class="l">Lunas</div></div>
+    <div class="card" id="pgWinCard">
+      <div class="pgwin-k">🏆 PEMENANG UNDIAN BULAN INI</div>
+      <div class="pgwin-n" id="pgWinNama">—</div>
+      <div class="pgwin-s" id="pgWinNote"></div>
+      <div class="pgwin-p" id="pgWinPeriode"></div>
     </div>
-    <div class="card" style="margin-top:12px">
-      <h3>💰 Iuran Terkumpul</h3>
+    <div class="grid3">
+      <div class="stat-mini" data-drill="H"><div class="n" id="stHadir">0</div><div class="l">Hadir</div></div>
+      <div class="stat-mini" data-drill="I"><div class="n" id="stIzin">0</div><div class="l">Izin</div></div>
+      <div class="stat-mini" data-drill="S"><div class="n" id="stSakit">0</div><div class="l">Sakit</div></div>
+      <div class="stat-mini" data-drill="TK"><div class="n" id="stTK">0</div><div class="l">TK</div></div>
+      <div class="stat-mini" data-drill="belum"><div class="n" id="stBelum">0</div><div class="l">Belum</div></div>
+      <div class="stat-mini" data-drill="lunas"><div class="n" id="stLunas">0</div><div class="l">Lunas</div></div>
+    </div>
+    <div class="card" style="margin-top:12px" data-drill="lunas">
+      <h3>💰 Iuran Arisan Terkumpul</h3>
       <div style="font-size:24px;font-weight:800;color:var(--accent)" id="stIuran">Rp 0</div>
       <p class="muted" id="stIuranSub">Dihitung dari anggota berstatus lunas.</p>
+    </div>
+    <div class="card" style="margin-top:10px" data-drill="kas">
+      <h3>🏦 Iuran Kas Terkumpul</h3>
+      <div style="font-size:24px;font-weight:800;color:var(--accent)" id="stIuranKas">Rp 0</div>
+      <p class="muted" id="stIuranKasSub">Iuran kas terpisah dari arisan.</p>
     </div>
     <div class="group-label">Aksi Cepat</div>
     <div class="list">
@@ -142,6 +153,8 @@
         <input id="payDues" type="number" inputmode="numeric" min="0" step="1000"></div>
       <div class="field"><label for="payDuesNow">Nominal khusus periode berjalan (opsional)</label>
         <input id="payDuesNow" type="number" inputmode="numeric" min="0" step="1000" placeholder="Kosongkan = pakai nominal umum">
+      <div class="field"><label for="payKasNominal">Iuran kas per anggota per bulan (Rp) — tagih terpisah</label>
+        <input id="payKasNominal" type="number" inputmode="numeric" min="0" step="1000" placeholder="Contoh: 20000"></div>
         <p class="hint">Berlaku untuk periode <b id="payPeriode">—</b>.</p></div>
       <div class="divider"></div>
       <div class="field">

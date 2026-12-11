@@ -431,3 +431,14 @@ body { background: var(--bg, #fff0f5); }
 [data-platform="ios"] .tabbar button.active { color: var(--accent, #d75e83); }
 .group-label { color: var(--accent, #d75e83); }
 .card { border-color: #f0dbe3; }
+
+/* ---- drill-down rekap + kartu pemenang undian (beranda) ---- */
+#page-beranda [data-drill]{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+#page-beranda .stat-mini[data-drill]:active{transform:scale(.95)}
+#page-beranda .hero[data-drill]:active{filter:brightness(.97)}
+#page-beranda .card[data-drill]:active{transform:scale(.99)}
+#pgWinCard{background:linear-gradient(135deg,#b95f80,#d78aa4 55%,#e8aec2);color:#fff;border:0}
+#pgWinCard .pgwin-k{font-size:11px;letter-spacing:.14em;font-weight:800;opacity:.92}
+#pgWinCard .pgwin-n{font-size:22px;font-weight:800;margin:6px 0 2px}
+#pgWinCard .pgwin-s{font-size:12.5px;opacity:.95}
+#pgWinCard .pgwin-p{font-size:11px;opacity:.85;margin-top:6px}

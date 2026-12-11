@@ -335,6 +335,7 @@ window.API = (function () {
           status: (data && data.status) || r.status || "",
           dues: data && data.dues != null ? Number(data.dues) : (r.dues || 0),
           paid: (data && data.paid) || r.paid || "",
+          kas_paid: (data && data.kas_paid) || r.kas_paid || "",
           note: (data && data.note) || r.note || "",
           by: "pengelola", time: new Date().toISOString()
         };

@@ -117,6 +117,7 @@ function payment_() {
   try { ov = JSON.parse(s.dues_override || "{}"); } catch (e) { ov = {}; }
   return {
     dues_default: Number(s.dues_default || 100000),
+    kas_nominal: Number(s.kas_nominal || 0),
     dues_override: ov,
     qris_image: s.qris_image || "",
     qris_note: s.qris_note || "",
@@ -249,7 +250,7 @@ function iuranSheet_(y) {
   var name = "IURAN " + y;
   var s = sheet_(name);
   if (s.getLastRow() === 0) {
-    s.getRange(1, 1, 1, 9).setValues([["TAHUN", "BULAN", "NO", "NAMA", "IURAN", "LUNAS", "KETERANGAN", "OLEH", "WAKTU"]]);
+    s.getRange(1, 1, 1, 10).setValues([["TAHUN", "BULAN", "NO", "NAMA", "IURAN", "LUNAS", "KETERANGAN", "OLEH", "WAKTU", "KAS LUNAS"]]);
   }
   return s;
 }
@@ -274,6 +275,7 @@ function readStatus_(y, m) {
     var no = String(iv[j][2]);
     recs[no] = Object.assign(recs[no] || {}, {
       dues: Number(iv[j][4] || 0), paid: iv[j][5] || "", note: iv[j][6] || "",
+      kas_paid: iv[j][9] || "",
       by: iv[j][7] || "", time: iv[j][8] ? String(iv[j][8]) : ""
     });
   }
@@ -305,10 +307,14 @@ function writeStatus_(y, m, no, data, oleh) {
       if (Number(iv[j][1]) === Number(m) && Number(iv[j][2]) === Number(no)) { iRow = j + 1; break; }
     }
     var nama2 = s.getRange(row, 2).getValue();
+    // kolom 10 = KAS LUNAS (iuran kas terpisah) — pertahankan nilai lama bila tidak dikirim
+    if (is.getRange(1, 10).getValue() === "") is.getRange(1, 10).setValue("KAS LUNAS");
+    var kasLama = (iRow > 0 && iv[iRow - 1].length > 9) ? (iv[iRow - 1][9] || "") : "";
+    var kasBaru = data.kas_paid !== undefined ? (data.kas_paid || "") : kasLama;
     var line = [Number(y), Number(m), Number(no), nama2,
-      Number(data.dues || 0), data.paid || "", data.note || "", oleh || "", new Date()];
-    if (iRow > 0) is.getRange(iRow, 1, 1, 9).setValues([line]);
-    else is.getRange(is.getLastRow() + 1, 1, 1, 9).setValues([line]);
+      Number(data.dues || 0), data.paid || "", data.note || "", oleh || "", new Date(), kasBaru];
+    if (iRow > 0) is.getRange(iRow, 1, 1, 10).setValues([line]);
+    else is.getRange(is.getLastRow() + 1, 1, 1, 10).setValues([line]);
   });
   cacheClear_();
 }
@@ -424,18 +430,21 @@ function doPost(e) {
       case "get_period": {
         var recs = readStatus_(p.y, p.m);
         var ms = members_();
-        var s2 = { hadir: 0, izin: 0, sakit: 0, tk: 0, belum: 0, total: 0, lunas: 0 };
+        var pset = paymentLite_();
+        var kasNom = Number(pset.kas_nominal || 0);
+        var s2 = { hadir: 0, izin: 0, sakit: 0, tk: 0, belum: 0, total: 0, lunas: 0, kas_lunas: 0, kas_total: 0 };
         ms.forEach(function (mm) {
           if (!mm.nama) return;
           var r = recs[String(mm.no)] || {};
           if (r.status === "H") s2.hadir++; else if (r.status === "I") s2.izin++;
           else if (r.status === "S") s2.sakit++; else if (r.status === "TK") s2.tk++; else s2.belum++;
           if (r.paid === "Y") { s2.total += Number(r.dues || 0); s2.lunas++; }
+          if (r.kas_paid === "Y") { s2.kas_total += kasNom; s2.kas_lunas++; }
         });
         return ok_({
           y: Number(p.y), m: Number(p.m), records: recs, summary: s2,
           draw: readDraw_(p.y, p.m),
-          settings: paymentLite_()
+          settings: pset
         });
       }
 
@@ -444,7 +453,7 @@ function doPost(e) {
         if (String(me2.id) !== String(p.no)) return err_("Hanya boleh mengisi absen sendiri", 403);
         if (["H", "I", "S", "TK", ""].indexOf(p.status || "") < 0) return err_("Status tidak valid");
         writeStatus_(p.y, p.m, p.no, {
-          status: p.status, dues: p.dues, paid: p.paid, note: p.note
+          status: p.status, dues: p.dues, paid: p.paid, note: p.note, kas_paid: p.kas_paid
         }, "anggota");
         return ok_();
       }
@@ -497,7 +506,7 @@ function doPost(e) {
       case "set_status": {
         requireAdmin_(p);
         writeStatus_(p.y, p.m, p.no, {
-          status: p.status, dues: p.dues, paid: p.paid, note: p.note
+          status: p.status, dues: p.dues, paid: p.paid, note: p.note, kas_paid: p.kas_paid
         }, "pengelola");
         return ok_();
       }
@@ -607,6 +616,9 @@ function doPost(e) {
           var prevS = getSettings_();
           if (p.dues_default != null && Number(p.dues_default) > 0) {
             setSettingKV_("dues_default", Number(p.dues_default));
+          }
+          if (p.kas_nominal != null && Number(p.kas_nominal) > 0) {
+            setSettingKV_("kas_nominal", Number(p.kas_nominal));
           }
           if (p.dues_override !== undefined) {
             var ov = {};

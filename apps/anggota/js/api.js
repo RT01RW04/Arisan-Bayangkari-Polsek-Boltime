@@ -224,12 +224,13 @@ window.API = (function () {
 
   function submitStatus(no, y, m, data) {
     data = data || {};
-    if (isServer()) return call("submit_status", { no: no, y: y, m: m, status: data.status, dues: data.dues, paid: data.paid, note: data.note });
+    if (isServer()) return call("submit_status", { no: no, y: y, m: m, status: data.status, dues: data.dues, paid: data.paid, note: data.note, kas_paid: data.kas_paid });
     return new Promise(function (resolve) {
       var db = loadDB();
       var a = att(db, y, m);
       a[no] = {
         status: data.status || "", dues: Number(data.dues || 0), paid: data.paid || "",
+        kas_paid: data.kas_paid || "",
         note: data.note || "", by: "anggota", time: new Date().toISOString()
       };
       saveDB(db);

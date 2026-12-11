@@ -7,7 +7,7 @@
   var $ = UI.$, $$ = UI.$all;
   var state = {
     user: null, period: null,
-    members: [], records: {}, summary: {}, draws: {},
+    members: [], records: {}, summary: {}, draws: {}, lastDraw: {},
     filter: "semua", q: "", qAnggota: ""
   };
 
@@ -125,6 +125,7 @@
       state.records = d.records || {};
       state.summary = d.summary || {};
       state.settings = d.settings || {};
+      state.lastDraw = d.draw || {};
       return d;
     });
   }
@@ -137,6 +138,9 @@
 
   /* ---------------- beranda ---------------- */
   function bindBeranda() {
+    $$("#page-beranda [data-drill]").forEach(function (el) {
+      el.addEventListener("click", function () { openDrill(el.getAttribute("data-drill")); });
+    });
     $("#akSemuaHadir").onclick = function () {
       var p = state.period;
       UI.confirm({
@@ -154,6 +158,48 @@
       });
     };
   }
+  /* ---------------- drill-down rekap: ketuk rekap/stat → daftar anggota terkait ---------------- */
+  function openDrill(mode) {
+    var wrap = $("#detailWrap");
+    var titleMap = { semua: "Rekap Semua Anggota", H: "Anggota Berstatus Hadir", I: "Anggota Berstatus Izin",
+      S: "Anggota Berstatus Sakit", TK: "Anggota Berstatus TK", belum: "Belum Diisi", lunas: "Iuran Arisan Lunas", kas: "Iuran Kas Lunas" };
+    var rows = state.members.filter(function (m) {
+      if (!m.nama) return false;
+      var r = state.records[m.no] || {};
+      if (mode === "semua") return true;
+      if (mode === "belum") return !r.status;
+      if (mode === "lunas") return r.paid === "Y";
+      if (mode === "kas") return r.kas_paid === "Y";
+      return r.status === mode;
+    });
+    var list = rows.map(function (m) {
+      var r = state.records[m.no] || {};
+      var sub = r.status
+        ? (r.paid === "Y" ? "lunas " + UI.fmtRp(r.dues || 0) : (r.note ? UI.esc(r.note) : "iuran belum lunas"))
+        : "belum diisi";
+      if (r.kas_paid === "Y") sub += " · kas ✓";
+      return '<button class="row" data-no="' + m.no + '"><div class="grow"><b>' + UI.esc(m.nama) + "</b>" +
+        '<div class="muted">No. ' + m.no + " · " + sub + "</div></div>" +
+        UI.statusBadge(r.status) + '<div class="chev"></div></button>';
+    }).join("");
+    wrap.innerHTML = '<div class="detail-sheet">' +
+      '<div class="detail-handle"></div>' +
+      '<div class="detail-title">' + (titleMap[mode] || "Rekap") + "</div>" +
+      '<div class="detail-sub">' + rows.length + " anggota · ketuk nama untuk mengubah status/iuran</div>" +
+      (list || '<div class="empty">Tidak ada data pada kategori ini.</div>') +
+      '<div class="btn-row" style="margin-top:10px"><button class="btn secondary" id="drillTutup">Tutup</button></div>' +
+      "</div>";
+    wrap.classList.add("show");
+    $("#drillTutup").onclick = function () { wrap.classList.remove("show"); };
+    wrap.onclick = function (e) { if (e.target === wrap) wrap.classList.remove("show"); };
+    $$("#detailWrap .row").forEach(function (b) {
+      b.addEventListener("click", function () {
+        wrap.classList.remove("show");
+        openDetail(Number(b.dataset.no));
+      });
+    });
+  }
+
   function renderBeranda() {
     UI.busy(true);
     Promise.all([loadPeriod(), loadMembers()]).then(function () {
@@ -171,6 +217,15 @@
       $("#stLunas").textContent = s.lunas || 0;
       $("#stIuran").textContent = UI.fmtRp(s.total || 0);
       $("#stIuranSub").textContent = (s.lunas || 0) + " anggota lunas · " + p.label;
+      var kasNom = Number((state.settings || {}).kas_nominal || 0);
+      $("#stIuranKas").textContent = UI.fmtRp(s.kas_total || 0);
+      $("#stIuranKasSub").textContent = kasNom > 0
+        ? (s.kas_lunas || 0) + " anggota lunas kas · " + UI.fmtRp(kasNom) + "/anggota · " + p.label
+        : "Iuran kas belum diatur — isi nominalnya di menu Atur.";
+      var dr = state.lastDraw || {};
+      $("#pgWinNama").textContent = dr.nama || "Belum ditentukan";
+      $("#pgWinNote").textContent = dr.note || "";
+      $("#pgWinPeriode").textContent = "Periode " + p.label + (dr.no ? " · No. " + dr.no : "");
     }).catch(function (e) {
       UI.busy(false);
       UI.toast(e.message || "Gagal memuat data", "err");
@@ -213,7 +268,7 @@
       var r = state.records[m.no] || {};
       return '<button class="row" data-no="' + m.no + '">' +
         '<div class="grow"><b>' + (m.nama ? UI.esc(m.nama) : "<i>Anggota " + m.no + "</i>") + "</b>" +
-        '<div class="muted">No. ' + m.no + " · " + (r.paid === "Y" ? "lunas " + UI.fmtRp(r.dues || 0) : (r.status ? "iuran belum lunas" : "—")) + "</div></div>" +
+        '<div class="muted">No. ' + m.no + " · " + (r.paid === "Y" ? "lunas " + UI.fmtRp(r.dues || 0) : (r.status ? "iuran belum lunas" : "—")) + (r.kas_paid === "Y" ? " · kas ✓" : "") + "</div></div>" +
         UI.statusBadge(r.status) + '<div class="chev"></div></button>';
     }).join("");
     $("#listAbsen").innerHTML = html || '<div class="empty">Tidak ada data yang cocok.</div>';
@@ -240,9 +295,15 @@
       }).join("") +
       '<button data-st="" class="' + (!r.status ? "on" : "") + '">Kosong</button></div></div>' +
       '<div class="grid2">' +
-      '<div class="field"><label for="dtDues">Iuran (Rp)</label><input id="dtDues" type="number" inputmode="numeric" min="0" step="1000" value="' + (r.dues != null ? r.dues : API.effectiveDues(state.settings || {}, state.period.y, state.period.m)) + '"></div>' +
-      '<div class="field"><label>Lunas</label><div class="row" style="padding:8px 2px;border:0">' +
+      '<div class="field"><label for="dtDues">Iuran Arisan (Rp)</label><input id="dtDues" type="number" inputmode="numeric" min="0" step="1000" value="' + (r.dues != null ? r.dues : API.effectiveDues(state.settings || {}, state.period.y, state.period.m)) + '"></div>' +
+      '<div class="field"><label>Lunas Arisan</label><div class="row" style="padding:8px 2px;border:0">' +
       '<label class="switch"><input type="checkbox" id="dtLunas" ' + (r.paid === "Y" ? "checked" : "") + '><span class="track"></span></label></div></div>' +
+      "</div>" +
+      '<div class="grid2">' +
+      '<div class="field"><label>Iuran Kas (' + UI.fmtRp(Number((state.settings || {}).kas_nominal || 0)) + ')</label>' +
+      '<div class="muted" style="padding:10px 2px">Ditagih terpisah dari arisan</div></div>' +
+      '<div class="field"><label>Lunas Kas</label><div class="row" style="padding:8px 2px;border:0">' +
+      '<label class="switch"><input type="checkbox" id="dtKas" ' + (r.kas_paid === "Y" ? "checked" : "") + '><span class="track"></span></label></div></div>' +
       "</div>" +
       '<div class="field"><label for="dtKet">Keterangan</label><input id="dtKet" value="' + UI.esc(r.note || "") + '" placeholder="Opsional"></div>' +
       '<div class="btn-row"><button class="btn" id="dtSimpan">Simpan</button>' +
@@ -266,6 +327,7 @@
         status: st,
         dues: Number($("#dtDues").value || 0),
         paid: $("#dtLunas").checked ? "Y" : "T",
+        kas_paid: $("#dtKas").checked ? "Y" : "T",
         note: $("#dtKet").value.trim()
       }).then(function () {
         UI.busy(false);
@@ -579,6 +641,7 @@
     $("#btnSimpanBayar").onclick = function () {
       var payload = {
         dues_default: Number($("#payDues").value || 0),
+        kas_nominal: Number($("#payKasNominal").value || 0),
         dues_override: {},
         qris_image: state.qrisDraft || "",
         qris_clear: !!state.qrisClear,
@@ -724,6 +787,7 @@
       $("#payDuesNow").value = ov != null && ov !== "" ? ov : "";
       $("#payQrisNote").value = st.qris_note || "";
       var pgEl = $("#pengumumanTeks"); if (pgEl) pgEl.value = st.pengumuman || "";
+      var pkEl = $("#payKasNominal"); if (pkEl) pkEl.value = st.kas_nominal || "";
       if (st.qris_image) {
         $("#qrisThumb").src = st.qris_image;
         $("#qrisThumb").style.display = "block";
@@ -750,6 +814,7 @@
         $("#payDues").value = st.dues_default != null ? st.dues_default : 100000;
         $("#payQrisNote").value = st.qris_note || "";
       var pgEl = $("#pengumumanTeks"); if (pgEl) pgEl.value = st.pengumuman || "";
+      var pkEl = $("#payKasNominal"); if (pkEl) pkEl.value = st.kas_nominal || "";
         if (st.qris_image) {
           $("#qrisThumb").src = st.qris_image;
           $("#qrisThumb").style.display = "block";

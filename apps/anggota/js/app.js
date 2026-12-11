@@ -147,6 +147,7 @@
         status: state.myStatus,
         dues: Number(($("#lunasSaya").checked ? (state.duesDefault || 100000) : 0)),
         paid: $("#lunasSaya").checked ? "Y" : "T",
+        kas_paid: $("#lunasKasSaya").checked ? "Y" : "T",
         note: $("#ketSaya").value.trim()
       }).then(function () {
         UI.busy(false);
@@ -198,6 +199,11 @@
       var nominalSaya = (me.dues != null && Number(me.dues) > 0) ? Number(me.dues) : state.duesDefault;
       $("#iuranInfo").textContent = "Nominal: " + UI.fmtRp(nominalSaya) +
         " · " + (me.paid === "Y" ? "sudah dibayar ✓" : "belum dibayar");
+      var kasNomSaya = Number((state.payment || {}).kas_nominal || 0);
+      $("#kasInfo").textContent = kasNomSaya > 0
+        ? "Iuran kas " + UI.fmtRp(kasNomSaya) + " · " + (me.kas_paid === "Y" ? "sudah dibayar ✓" : "belum dibayar")
+        : "Iuran kas belum diatur pengelola";
+      $("#lunasKasSaya").checked = me.kas_paid === "Y";
       var hero = $("#heroAbsen");
       if (state.myStatus) {
         $("#heroStatus").textContent = UI.statusLabel(state.myStatus);
@@ -252,6 +258,13 @@
 
     html += '<div class="pay-row"><div class="grow"><div class="sub">NOMINAL ARISAN BULAN INI</div>' +
       '<div class="big">' + UI.fmtRp(nominal) + "</div></div></div>";
+
+    var kasNomPay = Number(pay.kas_nominal || 0);
+    if (kasNomPay > 0) {
+      html += '<div class="pay-row"><div class="grow"><div class="sub">IURAN KAS (terpisah dari arisan)</div>' +
+        '<div class="big">' + UI.fmtRp(kasNomPay) + "</div>" +
+        '<div class="sub">Dibayar terpisah — serahkan ke bendahara saat pertemuan</div></div></div>';
+    }
 
     html += '<div class="pay-row"><div class="grow"><div class="sub">KODE BILLING ANDA</div>' +
       '<div class="billing-code">' + UI.esc(kode) + "</div>" +
