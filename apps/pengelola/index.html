@@ -216,6 +216,13 @@
       <button class="row" id="btnExportSemua"><div class="grow">⤓ Ekspor semua data (CSV)</div><div class="chev"></div></button>
       <button class="row" id="btnBackupJSON"><div class="grow">⤓ Backup JSON (mode lokal)</div><div class="chev"></div></button>
     </div>
+    <div class="group-label">Bersihkan Data Contoh</div>
+    <div class="card">
+      <p class="muted">Sekali jalan <b>sebelum aplikasi dipakai sungguhan</b>: menghapus semua absensi, iuran, undian, pengumuman, dan data pengurus contoh. <b>Data anggota &amp; pengaturan pembayaran tidak ikut terhapus.</b> Tidak bisa dibatalkan.</p>
+      <div class="field"><label for="resetKonfirm">Ketik <b>BERSIHKAN</b> untuk mengaktifkan tombol</label>
+        <input id="resetKonfirm" placeholder="BERSIHKAN" autocomplete="off" autocapitalize="characters"></div>
+      <button class="btn danger" id="btnBersihkanContoh" disabled>🧹 Bersihkan Data Contoh</button>
+    </div>
     <div style="margin-top:16px">
       <button class="btn danger" id="btnLogout">Keluar dari Aplikasi</button>
     </div>

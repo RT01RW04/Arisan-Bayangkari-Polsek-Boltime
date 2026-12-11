@@ -710,6 +710,30 @@
       } catch (e) { salinManual(teks); }
     };
 
+    /* ---- bersihkan data contoh (sekali jalan sebelum dipakai sungguhan) ---- */
+    var rstIn = $("#resetKonfirm"), rstBtn = $("#btnBersihkanContoh");
+    if (rstIn && rstBtn) {
+      rstIn.addEventListener("input", function () {
+        rstBtn.disabled = rstIn.value.trim().toUpperCase() !== "BERSIHKAN";
+      });
+      rstBtn.onclick = function () {
+        UI.confirm({
+          title: "Bersihkan semua data contoh?",
+          message: "Absensi, iuran, undian, pengumuman, dan pengurus contoh akan DIHAPUS PERMANEN. Data anggota & pengaturan pembayaran tetap. Tidak bisa dibatalkan.",
+          okText: "Ya, bersihkan", cancelText: "Batal", danger: true
+        }).then(function (ok) {
+          if (!ok) return;
+          UI.busy(true);
+          API.resetDataContoh("BERSIHKAN").then(function (d) {
+            UI.busy(false);
+            rstIn.value = ""; rstBtn.disabled = true;
+            UI.toast("Data contoh dibersihkan ✔ (" + ((d && d.hasil && d.hasil.length) || 0) + " bagian dikosongkan)");
+            renderAtur();
+          }).catch(function (e) { UI.busy(false); UI.toast(e.message || "Gagal", "err"); });
+        });
+      };
+    }
+
     $("#btnTestServer").onclick = function () {
       UI.busy(true);
       API.ping().then(function (d) {

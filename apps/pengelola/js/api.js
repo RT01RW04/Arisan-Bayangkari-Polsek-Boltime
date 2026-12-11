@@ -285,6 +285,18 @@ window.API = (function () {
   }
 
   /* ---- fitur pengelola ---- */
+  function resetDataContoh(konfirmasi) {
+    return adminGuard().then(function () {
+      if (isServer()) return call("reset_data_contoh", { konfirmasi: konfirmasi });
+      return new Promise(function (resolve) {
+        var db = loadDB();
+        db.attendance = {}; db.draws = {};
+        saveDB(db);
+        resolve({ ok: true, hasil: ["mode lokal: data absensi & undian dikosongkan"] });
+      });
+    });
+  }
+
   function adminGuard() {
     var s = session();
     if (!s || s.role !== "pengelola") return Promise.reject(new Error("Hanya untuk pengelola"));
@@ -482,7 +494,7 @@ window.API = (function () {
     getPeriod: getPeriod, submitStatus: submitStatus, getYear: getYear, getDraws: getDraws,
     changePin: changePin,
     getMembers: getMembers, getMember: getMember, upsertMember: upsertMember,
-    adminSetStatus: adminSetStatus, markAllHadir: markAllHadir, setDraw: setDraw,
+    adminSetStatus: adminSetStatus, markAllHadir: markAllHadir, setDraw: setDraw, resetDataContoh: resetDataContoh,
     getPejabat: getPejabat, setPejabat: setPejabat,
     getSettings: getSettings, setSettings: setSettings,
     paymentSettings: paymentSettings, effectiveDues: effectiveDues, billingCode: billingCode,
