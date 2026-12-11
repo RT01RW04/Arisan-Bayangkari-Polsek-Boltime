@@ -538,6 +538,14 @@ function doPost(e) {
         return ok_({ draws: readDrawsYear_(p.y) });
       }
 
+      case "reset_data_contoh": {
+        requireAdmin_(p);
+        if (String(p.konfirmasi || "").trim().toUpperCase() !== "BERSIHKAN") {
+          return err_("Konfirmasi tidak sesuai — ketik BERSIHKAN");
+        }
+        return ok_({ hasil: bersihkanDataContoh_() });
+      }
+
       case "set_pin": {
         // Pengelola boleh reset PIN anggota lain (kirim "no").
         // Ganti PIN sendiri: kirim old_token + new_pin tanpa "no".
@@ -666,4 +674,74 @@ function doPost(e) {
 function setup() {
   ensureSchema_();
   Logger.log("Setup selesai. Tab AKUN & PENGATURAN siap.");
+}
+
+/* ============================================================
+   ⚠️ FUNGSI SEKALI PAKAI — BERSIHKAN SEMUA DATA CONTOH/UJI COBA
+   Jalankan SEBELUM aplikasi dipakai sungguhan:
+   di editor Apps Script pilih "bersihkanDataUjiCoba" lalu Run.
+
+   Yang DIHAPUS:
+   - Semua status absensi tiap bulan (kolom bulan, NO & NAMA tetap)
+   - Semua baris iuran (sheet IURAN <tahun>)
+   - Semua baris hasil undian (sheet IURAN & UNDIAN)
+   - Teks pengumuman & waktu-nya
+   - Data pengurus contoh (nama/jabatan/foto) — isi ulang via menu Atur
+
+   Yang TIDAK disentuh:
+   - DATA ANGGOTA (daftar 148 anggota)
+   - Nominal iuran, iuran kas, QRIS, rekening bank
+
+   Agar aman dari salah jalankan, fungsi ini hanya bisa dijalankan
+   SEKALI. Untuk mengizinkan lagi, jalankan "izinkanResetUji".
+   ============================================================ */
+function bersihkanDataUjiCoba() {
+  if (PropertiesService.getScriptProperties().getProperty("reset_uji_lock")) {
+    throw new Error("Reset data contoh sudah pernah dijalankan. Untuk mengizinkan lagi, jalankan fungsi izinkanResetUji() dulu.");
+  }
+  var hasil = bersihkanDataContoh_();
+  PropertiesService.getScriptProperties().setProperty("reset_uji_lock", new Date().toISOString());
+  var msg = "BERSIH SELESAI \u2714 " + (hasil.join(" | ") || "tidak ada data contoh yang perlu dibersihkan");
+  Logger.log(msg);
+  return msg;
+}
+
+function izinkanResetUji() {
+  PropertiesService.getScriptProperties().deleteProperty("reset_uji_lock");
+  return "Reset data contoh diizinkan kembali.";
+}
+
+/* Inti pembersihan — dipakai fungsi editor DAN aksi "reset_data_contoh" di PWA pengelola */
+function bersihkanDataContoh_() {
+  var hasil = [];
+  ss_().getSheets().forEach(function (s) {
+    var name = s.getName();
+    if (/^ABSENSI \d{4}$/.test(name) && s.getLastRow() > 1) {
+      s.getRange(2, 3, s.getLastRow() - 1, 12).clearContent(); // kolom Jan..Des
+      hasil.push(name + ": absensi bulanan dikosongkan");
+    }
+    if (/^IURAN \d{4}$/.test(name) && s.getLastRow() > 1) {
+      s.getRange(2, 1, s.getLastRow() - 1, s.getLastColumn()).clearContent();
+      hasil.push(name + ": baris iuran dihapus");
+    }
+    if (name === "IURAN & UNDIAN" && s.getLastRow() > 1) {
+      s.getRange(2, 1, s.getLastRow() - 1, s.getLastColumn()).clearContent();
+      hasil.push("IURAN & UNDIAN: baris undian dihapus");
+    }
+    if (name === "PENGATURAN") {
+      var v = s.getDataRange().getValues();
+      for (var i = 1; i < v.length; i++) {
+        var k = String(v[i][0]);
+        if (k === "pengumuman" || k === "pengumuman_ts" || k.indexOf("pejabat_foto_") === 0) {
+          s.getRange(i + 1, 2).clearContent();
+          hasil.push("PENGATURAN: " + k + " dikosongkan");
+        } else if (k === "pejabat_meta") {
+          s.getRange(i + 1, 2).setValue("[]");
+          hasil.push("PENGATURAN: pejabat_meta dikosongkan");
+        }
+      }
+    }
+  });
+  cacheClear_();
+  return hasil;
 }
