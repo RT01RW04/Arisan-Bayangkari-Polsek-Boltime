@@ -144,7 +144,7 @@ canvas.sig{width:320px;height:100px;border:1px dashed #9db0cb;border-radius:9px;
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
-      <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 2 36 7v12c0 10-7 16-16 19C11 35 4 29 4 19V7L20 2Z" fill="#D4AF37"/><path d="M20 5 33 9v10c0 8.3-5.6 13.5-13 16.2C12.6 32.5 7 27.3 7 19V9L20 5Z" fill="#12305A"/><path d="m20 11 2.3 4.8 5.2.7-3.8 3.7.9 5.3-4.6-2.5-4.6 2.5.9-5.3-3.8-3.7 5.2-.7L20 11Z" fill="#F4D77B"/></svg>
+      <img src="assets/logo-bhayangkari.png" alt="Logo Bhayangkari" width="42" height="42" style="border-radius:10px;display:block">
       <div><b>BAYANGKARI</b><span>POLSEK BOLTIME</span></div>
     </div>
     <button class="nav-btn active" data-view="beranda"><span class="ic">▦</span> Rekap & Absensi</button>
@@ -152,6 +152,7 @@ canvas.sig{width:320px;height:100px;border:1px dashed #9db0cb;border-radius:9px;
     <button class="nav-btn" data-view="anggota"><span class="ic">☰</span> Data 148 Anggota</button>
     <button class="nav-btn" data-view="tahunan"><span class="ic">▤</span> Rekap 12 Bulan</button>
     <button class="nav-btn" data-view="undian"><span class="ic">★</span> Iuran & Undian</button>
+    <button class="nav-btn" data-view="profil"><span class="ic">▦</span> Profil Organisasi</button>
     <button class="nav-btn" data-view="backup"><span class="ic">⤓</span> Backup & Pengaturan</button>
     <div class="side-foot"><b>Arisan bulanan</b><br>Setiap tanggal 20<br>148 anggota terdaftar<br><span id="saveInfo">Data tersimpan lokal</span></div>
   </aside>
@@ -171,6 +172,7 @@ canvas.sig{width:320px;height:100px;border:1px dashed #9db0cb;border-radius:9px;
     </div>
 
     <div class="doc-header">
+      <img src="assets/logo-bhayangkari.png" alt="Logo Bhayangkari" style="width:64px;height:64px;border-radius:12px;margin:0 auto 6px;display:block">
       <h1>ABSENSI ARISAN ANGGOTA BAYANGKARI POLSEK BOLTIME</h1>
       <p id="printSub"></p>
     </div>
@@ -284,6 +286,165 @@ canvas.sig{width:320px;height:100px;border:1px dashed #9db0cb;border-radius:9px;
           <b style="font-size:12.5px;color:var(--navy)">Anggota yang belum pernah menerima arisan:</b>
           <div class="pill-list" id="belumTerima"></div>
         </div>
+      </div>
+    </section>
+
+    <!-- ==================== PROFIL ORGANISASI ==================== -->
+    <section class="view" id="v-profil">
+      <div class="card" style="text-align:center">
+        <img src="assets/logo-bhayangkari.png" alt="Logo Bhayangkari" style="width:96px;height:96px;border-radius:20px;margin:0 auto 10px;display:block">
+        <h2 style="margin:0;font-size:18px;letter-spacing:.3px">PENGURUS CABANG BHAYANGKARI<br>BOLAANG MONGONDOW TIMUR</h2>
+        <p style="margin:6px 0 0;font-size:13px;color:var(--muted)">Bhayangkari Daerah Sulawesi Utara &middot; Profil Organisasi 2026</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">
+          <span class="pill" style="background:#eaf1fb;color:#12305a">👥 149 Anggota</span>
+          <span class="pill" style="background:#fdeaf1;color:#b0415f">🏛 4 Ranting</span>
+          <span class="pill" style="background:#eaf1fb;color:#12305a">🎗 16 Warakawuri</span>
+          <span class="pill" style="background:#fdeaf1;color:#b0415f">KB 110 Akseptor</span>
+          <span class="pill" style="background:#eaf1fb;color:#12305a">🌾 1 P2L</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;font-size:15px">🎯 Maksud dan Tujuan</h3>
+        <p style="margin:0;font-size:13.5px;line-height:1.65">Laporan dan profil ini disusun dalam rangka kunjungan kerja Ketua Bhayangkari Daerah Sulawesi Utara ke Pengurus Cabang Bhayangkari Bolaang Mongondow Timur, dengan tujuan memberikan gambaran secara singkat kegiatan yang dilaksanakan serta hasil yang dicapai sejak tanggal 19 November 2026 s.d. tanggal kunjungan kerja.</p>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;font-size:15px">📊 Data Organisasi</h3>
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <tr><td style="padding:6px 4px;border-bottom:1px solid var(--line)">Berdaerah Tanggung Jawab</td><td style="padding:6px 4px;border-bottom:1px solid var(--line);text-align:right"><b>3 Ranting</b></td></tr>
+          <tr><td style="padding:6px 4px;border-bottom:1px solid var(--line)">Tak Berdaerah Tanggung Jawab</td><td style="padding:6px 4px;border-bottom:1px solid var(--line);text-align:right"><b>1 Ranting</b></td></tr>
+          <tr><td style="padding:6px 4px;border-bottom:1px solid var(--line)">Anggota</td><td style="padding:6px 4px;border-bottom:1px solid var(--line);text-align:right"><b>149 Orang</b></td></tr>
+          <tr><td style="padding:6px 4px;border-bottom:1px solid var(--line)">Anggota Luar Biasa — Dian Kemala</td><td style="padding:6px 4px;border-bottom:1px solid var(--line);text-align:right"><b>—</b></td></tr>
+          <tr><td style="padding:6px 4px;border-bottom:1px solid var(--line)">Warakawuri</td><td style="padding:6px 4px;border-bottom:1px solid var(--line);text-align:right"><b>16 Orang</b></td></tr>
+          <tr><td style="padding:6px 4px;border-bottom:1px solid var(--line)">Penerima Tanda Penghargaan</td><td style="padding:6px 4px;border-bottom:1px solid var(--line);text-align:right"><b>—</b></td></tr>
+          <tr><td style="padding:6px 4px;border-bottom:1px solid var(--line)">Anak Yatim</td><td style="padding:6px 4px;border-bottom:1px solid var(--line);text-align:right"><b>8 Orang</b></td></tr>
+          <tr><td style="padding:6px 4px;border-bottom:1px solid var(--line)">Anak Cacat</td><td style="padding:6px 4px;border-bottom:1px solid var(--line);text-align:right"><b>—</b></td></tr>
+          <tr><td style="padding:6px 4px;border-bottom:1px solid var(--line)">Akseptor KB</td><td style="padding:6px 4px;border-bottom:1px solid var(--line);text-align:right"><b>110 Orang</b></td></tr>
+          <tr><td style="padding:6px 4px;border-bottom:1px solid var(--line)">Pos KB Terpadu</td><td style="padding:6px 4px;border-bottom:1px solid var(--line);text-align:right"><b>—</b></td></tr>
+          <tr><td style="padding:6px 4px;border-bottom:1px solid var(--line)">Pekarangan Pangan Lestari (P2L)</td><td style="padding:6px 4px;border-bottom:1px solid var(--line);text-align:right"><b>1 Buah</b></td></tr>
+        </table>
+        <h4 style="margin:12px 0 6px;font-size:13.5px">Profesi Anggota</h4>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <span class="pill" style="background:#eaf1fb;color:#12305a">🩺 Dokter 1</span>
+          <span class="pill" style="background:#eaf1fb;color:#12305a">👮‍♀ Polwan 2</span>
+          <span class="pill" style="background:#eaf1fb;color:#12305a">📚 Guru / Dosen 10</span>
+          <span class="pill" style="background:#eaf1fb;color:#12305a">💼 Wiraswasta 1</span>
+          <span class="pill" style="background:#eaf1fb;color:#12305a">⛪ Pendeta 1</span>
+          <span class="pill" style="background:#eaf1fb;color:#12305a">📋 Lain-lain 35</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;font-size:15px">🔄 Serah Terima Jabatan 2026</h3>
+        <p style="margin:0 0 8px;font-size:13px;color:var(--muted)">Dengan adanya alih tugas di lingkungan Polres Bolaang Mongondow Timur, telah dilaksanakan serah terima jabatan berdasarkan SK Ketua Bhayangkari Cabang Boltim:</p>
+        <div style="border-left:4px solid #d75e83;padding-left:10px;margin-bottom:10px">
+          <p style="margin:0 0 6px;font-size:12.5px"><b>SK No. Skep/05/XI/2026</b> — 20 November 2026 (pelaksanaan 23 November 2026)</p>
+          <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.7">
+            <li>Ketua Seksi Organisasi: Ny. Kety Ambat → <b>Ny. Ingrid Reynold</b></li>
+            <li>Ketua Seksi Kebudayaan: Ny. Djunaida Akhmad → <b>Ny. Dinda Abel</b></li>
+            <li>Ketua Urusan Hubungan Luar: Ny. Prischilia Franky → <b>Ny. Syutria Jefister</b></li>
+            <li>Ketua Urusan Pendidikan: Ny. Sriyanti Kusmayadi → <b>Ny. Prischilia Franky</b></li>
+            <li>Ketua Urusan Bantuan Sosial: Ny. Syutria Jefister → <b>Ny. Sriyanti Kusmayadi</b></li>
+          </ul>
+        </div>
+        <div style="border-left:4px solid #d75e83;padding-left:10px">
+          <p style="margin:0 0 6px;font-size:12.5px"><b>SK No. Skep/07/XII/2026</b> — 10 Desember 2026 (pelaksanaan 11 Desember 2026)</p>
+          <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.7">
+            <li>Ketua Seksi Ekonomi: Ny. Lilis Douglas → <b>Ny. Dinda Abel</b></li>
+            <li>Ketua Seksi Kebudayaan: Ny. Dinda Abel → <b>Ny. Lilis Douglas</b></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;font-size:15px">📝 Laporan Kegiatan per Bidang</h3>
+        <div style="border-left:4px solid #12305a;padding-left:10px;margin-bottom:10px">
+          <p style="margin:0 0 4px;font-size:13.5px"><b>1. Bidang Organisasi</b></p>
+          <p style="margin:0;font-size:13px;line-height:1.6">Unsur Pimpinan: <i>belum terlaksana</i>. Pembantu Pemimpin: pelaksanaan serah terima jabatan pengurus (lihat bagian sebelumnya).</p>
+        </div>
+        <div style="border-left:4px solid #12305a;padding-left:10px;margin-bottom:10px">
+          <p style="margin:0 0 4px;font-size:13.5px"><b>2. Bidang Ekonomi</b></p>
+          <p style="margin:0;font-size:13px;line-height:1.6">Pembinaan Usaha: penjualan atribut Bhayangkari kepada anggota. Pembinaan UMKM: <i>belum terlaksana</i>.</p>
+        </div>
+        <div style="border-left:4px solid #12305a;padding-left:10px;margin-bottom:10px">
+          <p style="margin:0 0 4px;font-size:13.5px"><b>3. Bidang Kebudayaan</b></p>
+          <p style="margin:0;font-size:13px;line-height:1.6">Pembinaan Budaya &amp; Olahraga, Pembinaan Mental, Pembinaan Pendidikan, dan Pembinaan Lingkungan Hidup: <i>belum terlaksana</i>.</p>
+        </div>
+        <div style="border-left:4px solid #12305a;padding-left:10px;margin-bottom:10px">
+          <p style="margin:0 0 4px;font-size:13.5px"><b>4. Bidang Sosial</b></p>
+          <p style="margin:0;font-size:13px;line-height:1.6">Pembinaan Sosial: <i>belum terlaksana</i>. Pembinaan Kesehatan, Kependudukan &amp; KB: mendata pengguna akseptor KB, mendata balita, mendata ibu hamil.</p>
+        </div>
+        <div style="border-left:4px solid #12305a;padding-left:10px;margin-bottom:10px">
+          <p style="margin:0 0 4px;font-size:13.5px"><b>5. Bidang Sarana Penunjang</b></p>
+          <p style="margin:0;font-size:13px;line-height:1.6">Tata Usaha: mengatur surat masuk dan surat keluar dari Pengurus Daerah Sulawesi Utara, dinas Polri, maupun instansi lain. Pembinaan Rumah Tangga: kegiatan rutin sesuai program kerja serta program dan anggaran tahun 2026. Administrasi Keuangan: penerimaan keuangan serta distribusi ke setiap seksi sesuai anggaran.</p>
+        </div>
+        <div style="border-left:4px solid #12305a;padding-left:10px">
+          <p style="margin:0 0 4px;font-size:13.5px"><b>6. Bidang Pengawasan dan Pengendalian</b></p>
+          <p style="margin:0;font-size:13px;line-height:1.6">Pengawasan: menelaah laporan dari setiap seksi dan pengurus ranting se-Cabang Bolaang Mongondow Timur. Pengendalian: mengendalikan kegiatan program kerja agar dilaksanakan sesuai anggaran. Kepanitiaan: membentuk kepanitiaan dalam kegiatan Pengurus Cabang.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;font-size:15px">⚠️ Faktor yang Mempengaruhi</h3>
+        <p style="margin:0;font-size:13.5px;line-height:1.65">Adanya alih tugas di lingkungan Polres Bolaang Mongondow Timur mengakibatkan sering terjadinya pergantian pengurus pada organisasi Bhayangkari Cabang Bolaang Mongondow Timur.</p>
+        <h3 style="margin:12px 0 8px;font-size:15px">💡 Kesimpulan dan Saran</h3>
+        <p style="margin:0;font-size:13.5px;line-height:1.65">Berkat adanya rasa tanggung jawab dari pengurus dan keikutsertaan anggota dalam kegiatan organisasi, serta adanya petunjuk dan arahan dari Pengurus Daerah Sulawesi Utara maupun Pembina Bhayangkari, juga bantuan dari Pembina Bhayangkari Cabang Bolaang Mongondow Timur.</p>
+        <h3 style="margin:12px 0 8px;font-size:15px">🔚 Penutup</h3>
+        <p style="margin:0;font-size:13.5px;line-height:1.65">Demikian laporan ini disusun dengan harapan dapat memberikan gambaran mengenai kegiatan yang dilaksanakan dan hambatan yang ditemui, serta sebagai pertimbangan Ketua Bhayangkari Daerah Sulawesi Utara dalam menentukan kebijakan selanjutnya, demi kemajuan dan perkembangan organisasi di masa mendatang.</p>
+        <div style="margin-top:12px;padding:10px 12px;background:#f6f8fd;border-radius:10px;font-size:12.5px;line-height:1.7">
+          <b>Ditujukan kepada:</b> Yth. Ketua Bhayangkari Daerah Sulawesi Utara<br>
+          <b>Tembusan:</b> Pembina Bhayangkari Cabang Bolaang Mongondow Timur<br>
+          <b>Dikeluarkan di Tutuyan</b>, Desember 2026 &middot; <b>Ketua: Ny. FITRIA BAYU</b>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;font-size:15px">👥 Susunan Pengurus Tahun 2026</h3>
+        <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+          <thead><tr style="background:#12305a;color:#fff"><th style="padding:8px 6px;text-align:left;width:32px">No</th><th style="padding:8px 6px;text-align:left">Nama</th><th style="padding:8px 6px;text-align:left">Jabatan</th></tr></thead>
+          <tbody>
+            <tr style="background:#fdf3f7"><td style="padding:6px;border-bottom:1px solid var(--line)">1</td><td style="padding:6px;border-bottom:1px solid var(--line)"><b>Ny. FITRIA BAYU</b></td><td style="padding:6px;border-bottom:1px solid var(--line)"><b>Ketua Cabang</b></td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">2</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Yenny Verry</td><td style="padding:6px;border-bottom:1px solid var(--line)">Wakil Ketua Cabang</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">3</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Inggrid Reynold</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ketua Seksi Organisasi</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">4</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Lika Cenly</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ketua Urusan Organisasi</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">5</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Syutria Jefister</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ketua Urusan Hubungan Luar</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">6</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Thea Owen</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ketua Urusan Publikasi</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">7</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Dinda Abel</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ketua Seksi Ekonomi</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">8</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Silva Andi Sobiri</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ketua Urusan Usaha</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">9</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Truli Tito</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ketua Urusan UMKM</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">10</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Frenchylia Michael</td><td style="padding:6px;border-bottom:1px solid var(--line)">Bendahara Ekonomi</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">11</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Lilis Douglas</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ketua Seksi Kebudayaan</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">12</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Safa Afgar</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ketua Urusan Budaya dan Olahraga</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">13</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Oliviany Bayu</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ketua Urusan Bimbingan Mental</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">14</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Prischilia Franky</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ketua Urusan Pendidikan</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">15</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Juita Marsel</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ketua Urusan Lingkungan Hidup</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">16</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Fredolin Marthinus</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ketua Seksi Sosial</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">17</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Sriyanti Kusmayadi</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ketua Urusan Bantuan Sosial</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">18</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Neysi Kresvian</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ketua Urusan Kependudukan, Kesehatan &amp; KB</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">19</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Merry Titawael</td><td style="padding:6px;border-bottom:1px solid var(--line)">Sekretaris</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">20</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Indri Christian</td><td style="padding:6px;border-bottom:1px solid var(--line)">Wakil Sekretaris</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">21</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Anastasya Stevanus</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ketua Urusan Tata Usaha</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">22</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Meike Mose</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ketua Urusan Dalam</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">23</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Rovika Mokodongan</td><td style="padding:6px;border-bottom:1px solid var(--line)">Bendahara</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">24</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Ribka Awon</td><td style="padding:6px;border-bottom:1px solid var(--line)">Wakil Bendahara</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;font-size:15px">🏛 Ketua Bhayangkari Ranting</h3>
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead><tr style="background:#12305a;color:#fff"><th style="padding:8px 6px;text-align:left;width:32px">No</th><th style="padding:8px 6px;text-align:left">Nama</th><th style="padding:8px 6px;text-align:left">Ranting</th></tr></thead>
+          <tbody>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">1</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Kety Ambat</td><td style="padding:6px;border-bottom:1px solid var(--line)">Pimstaf</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">2</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Athia Tezza</td><td style="padding:6px;border-bottom:1px solid var(--line)">Kotabunan</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">3</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Yulia Audy</td><td style="padding:6px;border-bottom:1px solid var(--line)">Modayag</td></tr>
+            <tr><td style="padding:6px;border-bottom:1px solid var(--line)">4</td><td style="padding:6px;border-bottom:1px solid var(--line)">Ny. Tirsa Rommy</td><td style="padding:6px;border-bottom:1px solid var(--line)">Nuangan</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
@@ -407,7 +568,7 @@ function updatePeriodLabels(){
 }
 
 /* ------------------------------------------------------------- navigation */
-const TITLES={beranda:["Rekap & Absensi Arisan","Ringkasan kehadiran, iuran, dan daftar absen 148 anggota"],isi:["Isi Data Diri & Absen","Formulir mandiri untuk anggota, lengkap dengan tanda tangan digital"],anggota:["Data 148 Anggota","Kelola data diri seluruh anggota Bayangkari"],tahunan:["Rekap 12 Bulan","Matriks kehadiran satu tahun penuh"],undian:["Iuran & Undian Arisan","Rekap iuran dan pencatatan penerima arisan tiap bulan"],backup:["Backup & Pengaturan","Google Sheet, cadangan data, dan pengaturan aplikasi"]};
+const TITLES={beranda:["Rekap & Absensi Arisan","Ringkasan kehadiran, iuran, dan daftar absen 148 anggota"],isi:["Isi Data Diri & Absen","Formulir mandiri untuk anggota, lengkap dengan tanda tangan digital"],anggota:["Data 148 Anggota","Kelola data diri seluruh anggota Bayangkari"],tahunan:["Rekap 12 Bulan","Matriks kehadiran satu tahun penuh"],undian:["Iuran & Undian Arisan","Rekap iuran dan pencatatan penerima arisan tiap bulan"],profil:["Profil Organisasi","Profil Pengurus Cabang Bhayangkari Bolaang Mongondow Timur"],backup:["Backup & Pengaturan","Google Sheet, cadangan data, dan pengaturan aplikasi"]};
 let activeView="beranda";
 function go(v){
   activeView=v;
