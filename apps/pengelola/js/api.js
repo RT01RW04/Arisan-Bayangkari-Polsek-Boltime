@@ -336,6 +336,28 @@ window.API = (function () {
     });
   }
 
+  function tambahAnggota(fields) {
+    return adminGuard().then(function () {
+      if (isServer()) return call("tambah_anggota", { fields: fields });
+      return new Promise(function (resolve) {
+        var db = loadDB();
+        var maxNo = 0;
+        (db.members || []).forEach(function (x) {
+          var n = Number(x && x.no);
+          if (isFinite(n) && n > maxNo) maxNo = n;
+        });
+        var m = { no: maxNo + 1 };
+        Object.keys(fields || {}).forEach(function (k) {
+          if (k !== "no" && k !== "pin") m[k] = String(fields[k] == null ? "" : fields[k]).trim();
+        });
+        db.members = db.members || [];
+        db.members.push(m);
+        saveDB(db);
+        resolve({ ok: true, no: m.no, nama: m.nama });
+      });
+    });
+  }
+
   function adminSetStatus(no, y, m, data) {
     return adminGuard().then(function () {
       if (isServer()) return call("set_status", Object.assign({ no: no, y: y, m: m }, data || {}));
@@ -493,7 +515,7 @@ window.API = (function () {
     getProfile: getProfile, saveProfile: saveProfile,
     getPeriod: getPeriod, submitStatus: submitStatus, getYear: getYear, getDraws: getDraws,
     changePin: changePin,
-    getMembers: getMembers, getMember: getMember, upsertMember: upsertMember,
+    getMembers: getMembers, getMember: getMember, upsertMember: upsertMember, tambahAnggota: tambahAnggota,
     adminSetStatus: adminSetStatus, markAllHadir: markAllHadir, setDraw: setDraw, resetDataContoh: resetDataContoh,
     getPejabat: getPejabat, setPejabat: setPejabat,
     getSettings: getSettings, setSettings: setSettings,

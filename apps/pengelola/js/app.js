@@ -354,6 +354,7 @@
 
   /* ---------------- anggota ---------------- */
   function bindAnggota() {
+    $("#btnTambahAnggota").addEventListener("click", openTambahAnggota);
     $("#cariAnggota").addEventListener("input", function () {
       state.qAnggota = this.value.trim().toLowerCase();
       renderAnggotaList();
@@ -384,6 +385,49 @@
     $$("#listAnggota .row").forEach(function (b) {
       b.addEventListener("click", function () { openMember(Number(b.dataset.no)); });
     });
+  }
+  function openTambahAnggota() {
+    var maxNo = 0;
+    state.members.forEach(function (x) {
+      var n = Number(x && x.no);
+      if (isFinite(n) && n > maxNo) maxNo = n;
+    });
+    var noBaru = maxNo + 1;
+    var wrap = $("#detailWrap");
+    wrap.innerHTML =
+      '<div class="detail-sheet">' +
+      '<div class="detail-handle"></div>' +
+      '<div class="detail-title">Tambah Anggota Baru</div>' +
+      '<div class="detail-sub">Nomor anggota otomatis: <b>' + noBaru + '</b> · PIN default <b>1234</b></div>' +
+      '<div class="field"><label for="mbNama">Nama Lengkap *</label><input id="mbNama" placeholder="Nama lengkap"></div>' +
+      '<div class="grid2">' +
+      '<div class="field"><label for="mbPangkat">Pangkat / Gol.</label><input id="mbPangkat"></div>' +
+      '<div class="field"><label for="mbNrp">NRP / NIP</label><input id="mbNrp"></div>' +
+      "</div>" +
+      '<div class="field"><label for="mbJabatan">Jabatan / Unit</label><input id="mbJabatan"></div>' +
+      '<div class="field"><label for="mbHp">No. HP / WA</label><input id="mbHp" inputmode="tel"></div>' +
+      '<div class="field"><label for="mbAlamat">Alamat</label><input id="mbAlamat"></div>' +
+      '<div class="btn-row"><button class="btn" id="mbSimpan">Simpan Anggota</button>' +
+      '<button class="btn secondary" id="mbBatal">Batal</button></div>' +
+      "</div>";
+    wrap.classList.add("show");
+    $("#mbBatal").onclick = function () { wrap.classList.remove("show"); };
+    wrap.onclick = function (e) { if (e.target === wrap) wrap.classList.remove("show"); };
+    $("#mbSimpan").onclick = function () {
+      var nama = $("#mbNama").value.trim();
+      if (!nama) return UI.toast("Nama wajib diisi.", "err");
+      UI.busy(true);
+      API.tambahAnggota({
+        nama: nama, pangkat: $("#mbPangkat").value.trim(), nrp: $("#mbNrp").value.trim(),
+        jabatan: $("#mbJabatan").value.trim(), hp: $("#mbHp").value.trim(), alamat: $("#mbAlamat").value.trim()
+      }).then(function (res) {
+        UI.busy(false);
+        wrap.classList.remove("show");
+        var no = (res && res.no) || noBaru;
+        UI.toast("Anggota baru ditambahkan ✔ No. " + no + " · PIN default 1234");
+        renderAnggota();
+      }).catch(function (e) { UI.busy(false); UI.toast(e.message || "Gagal", "err"); });
+    };
   }
   function openMember(no) {
     var m = state.members[no - 1] || { no: no };

@@ -149,12 +149,12 @@ canvas.sig{width:320px;height:100px;border:1px dashed #9db0cb;border-radius:9px;
     </div>
     <button class="nav-btn active" data-view="beranda"><span class="ic">▦</span> Rekap & Absensi</button>
     <button class="nav-btn" data-view="isi"><span class="ic">✎</span> Isi Data Diri & Absen</button>
-    <button class="nav-btn" data-view="anggota"><span class="ic">☰</span> Data 148 Anggota</button>
+    <button class="nav-btn" data-view="anggota"><span class="ic">☰</span> Data Anggota</button>
     <button class="nav-btn" data-view="tahunan"><span class="ic">▤</span> Rekap 12 Bulan</button>
     <button class="nav-btn" data-view="undian"><span class="ic">★</span> Iuran & Undian</button>
     <button class="nav-btn" data-view="profil"><span class="ic">▦</span> Profil Organisasi</button>
     <button class="nav-btn" data-view="backup"><span class="ic">⤓</span> Backup & Pengaturan</button>
-    <div class="side-foot"><b>Arisan bulanan</b><br>Setiap tanggal 20<br>148 anggota terdaftar<br><span id="saveInfo">Data tersimpan lokal</span></div>
+    <div class="side-foot"><b>Arisan bulanan</b><br>Setiap tanggal 20<br><span id="footJumlah">148</span> anggota terdaftar<br><span id="saveInfo">Data tersimpan lokal</span></div>
   </aside>
 
   <main class="main">
@@ -205,7 +205,7 @@ canvas.sig{width:320px;height:100px;border:1px dashed #9db0cb;border-radius:9px;
         <h2>Formulir Data Diri & Kehadiran Anggota</h2>
         <p class="sub">Periode: <b id="formPeriode"></b> • Pertemuan tanggal <b id="formTanggal"></b></p>
         <div class="form-grid">
-          <div class="field"><label for="fNo">Nomor Anggota (1–148)</label><select id="fNo"></select></div>
+          <div class="field"><label for="fNo">Nomor Anggota (1–<span id="fNoMax">148</span>)</label><select id="fNo"></select></div>
           <div class="field"><label for="fCari">Cari nama anggota <span class="small">(opsional)</span></label><input list="daftarNama" id="fCari" placeholder="Ketik nama untuk mencari nomor…"><datalist id="daftarNama"></datalist></div>
           <div class="field"><label for="fNama">Nama Lengkap *</label><input id="fNama" placeholder="Nama lengkap anggota" autocomplete="name"></div>
           <div class="field"><label for="fPangkat">Pangkat / Golongan</label><input id="fPangkat" placeholder="Contoh: Bripka / III-a"></div>
@@ -239,9 +239,10 @@ canvas.sig{width:320px;height:100px;border:1px dashed #9db0cb;border-radius:9px;
     <!-- ==================== DATA ANGGOTA ==================== -->
     <section class="view" id="v-anggota">
       <div class="card">
-        <h2>Data Diri 148 Anggota</h2>
+        <h2>Data Diri Anggota</h2>
         <p class="sub">Klik <b>Ubah</b> untuk mengisi/memperbaiki data anggota. <span id="progresAnggota"></span></p>
         <div class="btn-row no-print">
+          <button class="btn gold" id="btnTambahAnggota">➕ Tambah Anggota</button>
           <button class="btn primary" id="btnTambahCepat">+ Isi data cepat</button>
           <button class="btn" id="btnExportAnggota">⤓ Ekspor CSV Data Anggota</button>
           <button class="btn" id="btnImportAnggota">⤒ Impor CSV Data Anggota</button>
@@ -250,7 +251,7 @@ canvas.sig{width:320px;height:100px;border:1px dashed #9db0cb;border-radius:9px;
         </div>
         <div class="toolbar no-print">
           <input type="search" id="cariAnggota" placeholder="Cari nama / NRP / HP…">
-          <select id="filterAnggota"><option value="semua">Semua (148)</option><option value="terisi">Sudah terisi</option><option value="kosong">Belum terisi</option></select>
+          <select id="filterAnggota"><option value="semua">Semua</option><option value="terisi">Sudah terisi</option><option value="kosong">Belum terisi</option></select>
           <span class="spacer"></span><span class="hint" id="jumlahAnggota"></span>
         </div>
         <div class="table-wrap" id="tabelAnggotaWrap"></div>
@@ -259,7 +260,7 @@ canvas.sig{width:320px;height:100px;border:1px dashed #9db0cb;border-radius:9px;
 
     <!-- ==================== REKAP TAHUNAN ==================== -->
     <section class="view" id="v-tahunan">
-      <div class="info-strip no-print">Matriks kehadiran <b>148 anggota × 12 pertemuan (tanggal 20)</b> untuk tahun <b id="tahunMatrix"></b>.</div>
+      <div class="info-strip no-print">Matriks kehadiran <b><span id="jumlahMatrix">148</span> anggota × 12 pertemuan (tanggal 20)</b> untuk tahun <b id="tahunMatrix"></b>.</div>
       <div class="card">
         <h2>Rekap Kehadiran Tahun <span id="tahunMatrix2"></span></h2>
         <p class="sub">H = Hadir · I = Izin · S = Sakit · TK = Tanpa Keterangan · · = belum diisi.</p>
@@ -508,14 +509,14 @@ canvas.sig{width:320px;height:100px;border:1px dashed #9db0cb;border-radius:9px;
 <script>
 /* =====================================================================
    ABSENSI ARISAN BAYANGKARI POLSEK BOLTIME
-   148 anggota • pertemuan tiap tanggal 20 • data lokal + ekspor Sheet
+   <span id="footJumlah2">148</span> anggota • pertemuan tiap tanggal 20 • data lokal + ekspor Sheet
    ===================================================================== */
 const SHEET_URL = "https://docs.google.com/spreadsheets/d/1yCMztSBMIVi5YLUvlSFL_zoFsrD0hoC97iH-YRmVCtg/edit?usp=drivesdk";
 const KEY = "bayangkari_boltime_absensi_v1";
 const BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 const SINGKAT = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 const STATUS = {H:"Hadir",I:"Izin",S:"Sakit",TK:"Tanpa Keterangan"};
-const JUMLAH = 148;
+let JUMLAH = 148;
 
 const blankMembers = () => Array.from({length:JUMLAH},(_,i)=>({no:i+1,nama:"",pangkat:"",nrp:"",jabatan:"",hp:"",alamat:"",ket:""}));
 function nextPeriod(){const d=new Date();let m=d.getMonth()+1,y=d.getFullYear();if(d.getDate()>20){m++;if(m>12){m=1;y++;}}return y+"-"+String(m).padStart(2,"0");}
@@ -525,9 +526,11 @@ function load(){
   try{const raw=localStorage.getItem(KEY);if(!raw)return defaultDB();
     const d=JSON.parse(raw);const base=defaultDB();
     d.meta=Object.assign(base.meta,d.meta||{});
-    if(!Array.isArray(d.members)||d.members.length!==JUMLAH){
-      const m=blankMembers();(d.members||[]).forEach(x=>{if(x&&x.no>=1&&x.no<=JUMLAH)m[x.no-1]=Object.assign(m[x.no-1],x);});d.members=m;
+    if(!Array.isArray(d.members)||d.members.length<148){
+      const m=blankMembers();(d.members||[]).forEach(x=>{if(x&&x.no>=1&&x.no<=148)m[x.no-1]=Object.assign(m[x.no-1],x);});d.members=m;
     }
+    d.members=d.members.filter(x=>x&&x.no>=1).sort((a,b)=>a.no-b.no);
+    JUMLAH=d.members.length;
     d.attendance=d.attendance||{};d.draws=d.draws||{};
     return d;
   }catch(e){return defaultDB();}
@@ -568,7 +571,7 @@ function updatePeriodLabels(){
 }
 
 /* ------------------------------------------------------------- navigation */
-const TITLES={beranda:["Rekap & Absensi Arisan","Ringkasan kehadiran, iuran, dan daftar absen 148 anggota"],isi:["Isi Data Diri & Absen","Formulir mandiri untuk anggota, lengkap dengan tanda tangan digital"],anggota:["Data 148 Anggota","Kelola data diri seluruh anggota Bayangkari"],tahunan:["Rekap 12 Bulan","Matriks kehadiran satu tahun penuh"],undian:["Iuran & Undian Arisan","Rekap iuran dan pencatatan penerima arisan tiap bulan"],profil:["Profil Organisasi","Profil Pengurus Cabang Bhayangkari Bolaang Mongondow Timur"],backup:["Backup & Pengaturan","Google Sheet, cadangan data, dan pengaturan aplikasi"]};
+const TITLES={beranda:["Rekap & Absensi Arisan","Ringkasan kehadiran, iuran, dan daftar absen seluruh anggota"],isi:["Isi Data Diri & Absen","Formulir mandiri untuk anggota, lengkap dengan tanda tangan digital"],anggota:["Data Anggota","Kelola data diri seluruh anggota Bayangkari"],tahunan:["Rekap 12 Bulan","Matriks kehadiran satu tahun penuh"],undian:["Iuran & Undian Arisan","Rekap iuran dan pencatatan penerima arisan tiap bulan"],profil:["Profil Organisasi","Profil Pengurus Cabang Bhayangkari Bolaang Mongondow Timur"],backup:["Backup & Pengaturan","Google Sheet, cadangan data, dan pengaturan aplikasi"]};
 let activeView="beranda";
 function go(v){
   activeView=v;
@@ -579,7 +582,10 @@ function go(v){
   renderView(v);
 }
 document.querySelectorAll(".nav-btn").forEach(b=>b.onclick=()=>go(b.dataset.view));
-function renderAll(){initPeriodValues();updatePeriodLabels();renderView(activeView);}
+function refreshJumlahLabels(){
+  ["footJumlah","footJumlah2","fNoMax","jumlahMatrix"].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=JUMLAH;});
+}
+function renderAll(){initPeriodValues();updatePeriodLabels();refreshJumlahLabels();renderView(activeView);}
 function initPeriodValues(){const [y,m]=cur();$("#selBulan").value=Number(m);$("#selTahun").value=Number(y);}
 
 /* --------------------------------------------------------------- helpers */
@@ -723,27 +729,45 @@ function renderAnggota(){
   h+="</tbody></table>";$("#tabelAnggotaWrap").innerHTML=h;
 }
 $("#cariAnggota").oninput=renderAnggota;$("#filterAnggota").onchange=renderAnggota;
-let modalNo=null;
+let modalNo=null,modalBaru=false;
 function openModal(no){
-  modalNo=no;const m=member(no);
+  modalBaru=false;modalNo=no;const m=member(no);
   $("#modalTitle").textContent="Ubah Data Anggota";$("#modalSub").textContent=`Nomor anggota ${no} dari ${JUMLAH}`;
   $("#modalFields").innerHTML=A_FIELDS.map(([k,l])=>`<div class="field"><label for="m_${k}">${l}</label><input id="m_${k}" value="${esc(m[k]||"")}"></div>`).join("");
+  $("#modalBack").classList.add("show");
+}
+function openModalBaru(){
+  modalBaru=true;modalNo=null;
+  $("#modalTitle").textContent="Tambah Anggota Baru";
+  $("#modalSub").textContent=`Nomor anggota otomatis: ${JUMLAH+1} · PIN default 1234`;
+  $("#modalFields").innerHTML=A_FIELDS.map(([k,l])=>`<div class="field"><label for="m_${k}">${l}</label><input id="m_${k}" value=""></div>`).join("");
   $("#modalBack").classList.add("show");
 }
 $("#btnBatalModal").onclick=()=>$("#modalBack").classList.remove("show");
 $("#modalBack").onclick=e=>{if(e.target===$("#modalBack"))$("#modalBack").classList.remove("show");};
 $("#btnSimpanModal").onclick=()=>{
+  if(modalBaru){
+    const nama=$("#m_nama").value.trim();
+    if(!nama){toast("Nama wajib diisi.","err");return;}
+    const m={no:JUMLAH+1};
+    A_FIELDS.forEach(([k])=>m[k]=$("#m_"+k).value.trim());
+    DB.members.push(m);JUMLAH=DB.members.length;
+    save();$("#modalBack").classList.remove("show");initFormSelect();renderAnggota();renderAll();
+    toast(`Anggota baru ditambahkan ✔ No. ${m.no} — ${m.nama}`);
+    return;
+  }
   if(!modalNo)return;const m=member(modalNo);const old=m.nama;
   A_FIELDS.forEach(([k])=>m[k]=$("#m_"+k).value.trim());
   Object.keys(DB.draws).forEach(k=>{if(DB.draws[k]&&Number(DB.draws[k].no)===modalNo)DB.draws[k].nama=m.nama;});
   save();$("#modalBack").classList.remove("show");initFormSelect();renderAnggota();toast(`Data ${m.nama||old||"anggota "+modalNo} diperbarui.`);
 };
 $("#tabelAnggotaWrap").addEventListener("click",e=>{const b=e.target.closest("[data-ubah]");if(b)openModal(Number(b.dataset.ubah));});
+$("#btnTambahAnggota").onclick=openModalBaru;
 $("#btnTambahCepat").onclick=()=>{const n=DB.members.find(m=>!m.nama.trim());openModal(n?n.no:1);};
 $("#btnExportAnggota").onclick=()=>{
   const head=["NO.","NAMA LENGKAP","PANGKAT / GOL.","NRP / NIP","JABATAN / UNIT","NO. HP / WA","ALAMAT","KETERANGAN"];
   const rows=[head,...DB.members.map(m=>[m.no,m.nama,m.pangkat,m.nrp,m.jabatan,m.hp,m.alamat,m.ket])];
-  download("Data_Anggota_Bayangkari_Boltime_148.csv",rows.map(r=>r.map(csvCell).join(",")).join("\n"),"text/csv;charset=utf-8");toast("CSV data anggota diunduh.");
+  download("Data_Anggota_Bayangkari_Boltime.csv",rows.map(r=>r.map(csvCell).join(",")).join("\n"),"text/csv;charset=utf-8");toast("CSV data anggota diunduh.");
 };
 $("#btnImportAnggota").onclick=()=>$("#fileAnggota").click();
 $("#fileAnggota").onchange=e=>{

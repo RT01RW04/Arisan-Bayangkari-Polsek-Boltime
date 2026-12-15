@@ -503,6 +503,33 @@ function doPost(e) {
         });
       }
 
+      case "tambah_anggota": {
+        // Tambah anggota baru — nomor otomatis (maks + 1), PIN bawaan 1234.
+        // Baris absensi & iuran dibuat otomatis saat pertama diisi (writeStatus_).
+        requireAdmin_(p);
+        return lock_(function () {
+          var f = p.fields || {};
+          var namaBaru = String(f.nama || "").trim();
+          if (!namaBaru) return err_("Nama wajib diisi");
+          var s3 = sheet_("DATA ANGGOTA");
+          var v3 = s3.getDataRange().getValues();
+          var maxNo = 0;
+          for (var i = 1; i < v3.length; i++) {
+            var n3 = Number(v3[i][0]);
+            if (isFinite(n3) && n3 > maxNo) maxNo = n3;
+          }
+          var noBaru = maxNo + 1;
+          s3.getRange(s3.getLastRow() + 1, 1, 1, 9).setValues([[noBaru, namaBaru,
+            String(f.pangkat || ""), String(f.nrp || ""), String(f.jabatan || ""),
+            String(f.hp || ""), String(f.alamat || ""), String(f.ket || ""), ""]]);
+          // daftarkan PIN bawaan supaya bisa login di aplikasi anggota
+          sheet_("AKUN").getRange(sheet_("AKUN").getLastRow() + 1, 1, 1, 5)
+            .setValues([[String(noBaru), "anggota", namaBaru, hashPin_(DEFAULT_PIN), new Date()]]);
+          cacheClear_();
+          return ok_({ no: noBaru, nama: namaBaru });
+        });
+      }
+
       case "set_status": {
         requireAdmin_(p);
         writeStatus_(p.y, p.m, p.no, {
