@@ -23,8 +23,9 @@ lewat **Google Sheet** sebagai basis data:
 | 📱 PWA Anggota | `https://rt01rw04.github.io/Arisan-Bayangkari-Polsek-Boltime/apps/anggota/` |
 | 🛡 PWA Pengelola | `https://rt01rw04.github.io/Arisan-Bayangkari-Polsek-Boltime/apps/pengelola/` |
 
-Bagikan ke anggota dengan otomatis terhubung ke server:
-`https://rt01rw04.github.io/Arisan-Bayangkari-Polsek-Boltime/apps/anggota/?server=URL_WEB_APP_APPS_SCRIPT`
+> ✅ URL server Google Sheet **sudah tertanam** di `js/config.js` kedua aplikasi,
+> sehingga link di atas pendek dan langsung terhubung — tidak perlu parameter `?server=` lagi
+> (parameter tersebut tetap didukung bila suatu saat ingin mengganti server).
 
 > Catatan: aktifkan **GitHub Pages** terlebih dahulu
 > (Settings → Pages → *Deploy from a branch* → `main` → `/ (root)` → Save).
@@ -50,6 +51,8 @@ utama** seperti aplikasi biasa, dan **mendeteksi platform otomatis**:
 - Isi **data diri lengkap** (nama, pangkat/NRP, jabatan/unit, HP/WA, alamat)
 - Absen mandiri tiap tanggal 20: **Hadir / Izin / Sakit** + status iuran
 - **Cara bayar arisan**: nominal bulan ini, **kode billing** pribadi (mis. `ARS-014-2612`), gambar **QRIS**, dan **rekening transfer bank** — lengkap dengan tombol *Salin*
+- **Foto profil**: ambil **foto selfie** langsung dari kamera HP atau pilih dari **galeri**
+- **Dasbor pengurus**: menampilkan **foto & nama Ketua dan Wakil Ketua Bayangkari** (diatur pengelola)
 - Lihat penerima arisan & riwayat 12 bulan
 
 **Aplikasi Pengelola** (`apps/pengelola`)
@@ -58,6 +61,7 @@ utama** seperti aplikasi biasa, dan **mendeteksi platform otomatis**:
 - Kelola **148 anggota** (edit data, **reset PIN** anggota)
 - Ubah absensi & iuran siapa pun, **acak/pilih penerima arisan**, ekspor CSV
 - **Pembayaran arisan rutin**: tentukan **nominal** (umum + khusus per bulan), unggah gambar **QRIS** (otomatis dikompres), atur **2 rekening transfer bank**, dan kode billing otomatis per anggota
+- **Kelola pengurus**: atur **foto & nama Ketua / Wakil Ketua Bayangkari** yang tampil di dasbor anggota, termasuk **foto anggota** (bisa diunggah admin maupun anggota sendiri)
 
 ### Cara pakai singkat
 1. Hosting folder `apps/anggota` & `apps/pengelola` (mis. **Netlify Drop** — gratis, HTTPS).
